@@ -43,6 +43,41 @@ export function interpretarMonto(texto) {
   return { valido: true, montoAnotado };
 }
 
+/** Conserva solo los dígitos de un texto. */
+export function soloDigitos(texto) {
+  return String(texto ?? "").replace(/\D/g, "");
+}
+
+/**
+ * Formatea el monto mientras el conductor lo escribe: conserva solo dígitos
+ * (hasta 9), quita los ceros a la izquierda y agrega el punto de miles.
+ * Ejemplo: "40000" → "40.000". El valor que se guarda lo obtiene
+ * interpretarMonto, que vuelve a quitar los puntos.
+ * @param {string} texto
+ * @returns {string}
+ */
+export function formatearMontoEscrito(texto) {
+  const digitos = soloDigitos(texto).replace(/^0+(?=\d)/, "").slice(0, MAXIMO_DIGITOS);
+  return digitos.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/**
+ * Posición del cursor en un texto formateado justo después de la cantidad
+ * de dígitos indicada. Sirve para que el cursor no salte al final al formatear.
+ * @param {string} textoFormateado
+ * @param {number} cantidadDigitos
+ * @returns {number}
+ */
+export function posicionTrasDigitos(textoFormateado, cantidadDigitos) {
+  if (cantidadDigitos <= 0) return 0;
+  let vistos = 0;
+  for (let i = 0; i < textoFormateado.length; i++) {
+    if (/\d/.test(textoFormateado[i])) vistos++;
+    if (vistos === cantidadDigitos) return i + 1;
+  }
+  return textoFormateado.length;
+}
+
 /**
  * Comisión estimada de una carrera (RN-11).
  * Con tarjeta es 0 porque el monto anotado ya viene sin comisión (RN-08).

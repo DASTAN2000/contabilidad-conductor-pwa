@@ -14,7 +14,7 @@ Incremento 0 del [documento 03](../../docs/03-historias-de-usuario.md#4-plan-de-
 | Criterio 4 | Al guardar aparece una confirmación con monto, plataforma y medio de pago, y se actualiza el saldo estimado de esa plataforma (RN-11, RN-12, 20 % de comisión) |
 | Criterio 8 | Cada carrera guarda los segundos entre abrir el registro y guardarla. El resumen separa las carreras en las que no se cambió plataforma ni medio, que son las que mide el criterio |
 
-También rechaza el monto vacío o en 0 (criterio 6). No incluye el límite de verificación (criterio 5) ni los turnos (HU-01): la página asume un turno abierto.
+Mientras se escribe el monto, el campo muestra el punto de miles (40.000) y solo acepta dígitos; el valor guardado es un entero. También rechaza el monto vacío o en 0 (criterio 6). No incluye el límite de verificación (criterio 5) ni los turnos (HU-01): la página asume un turno abierto.
 
 ## Archivos
 
