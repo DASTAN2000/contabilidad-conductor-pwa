@@ -13,7 +13,8 @@ La fuente de verdad de los requerimientos es `docs/`. Lee `docs/01-vision-y-alca
 - Fase: **requerimientos → arquitectura**. Aprobados: `01-vision-y-alcance.md` (v0.3), `02-glosario-y-reglas-de-negocio.md` (v0.3) y `03-historias-de-usuario.md` (v0.2).
 - Los términos y reglas de `02` (IDs RN-xx) son obligatorios: usa sus nombres exactos en código, interfaz y pruebas.
 - Arquitectura: `06-decisiones-de-arquitectura.md` (ADR-001 a ADR-005). Respétala; cambiarla exige un ADR nuevo.
-- Siguiente: la prueba de concepto (incremento 0 del documento 03). Los documentos 04, 05, 07 y 08 van después de la prueba de concepto.
+- Modelo de datos: `04-modelo-de-datos.md` (esquema IndexedDB versión 1). Se guardan hechos, no resultados.
+- Siguiente: incremento 1 (documento 03, sección 4), cuando Sergio lo pida. Las pantallas se diseñan con el plugin Frontend Design partiendo de la prueba de concepto. Los documentos 05, 07 y 08 van después.
 - **No escribas código de la aplicación** hasta que Sergio lo apruebe explícitamente. La excepción prevista es la prueba de concepto de captura (página mínima para cronometrar el registro de una carrera), cuando él la pida.
 
 ## Decisiones tomadas
