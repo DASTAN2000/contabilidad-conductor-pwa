@@ -1,0 +1,91 @@
+// Fechas y horas. Los instantes se guardan en ISO 8601 UTC y la fecha de
+// negocio se calcula en la zona horaria de Colombia (RN-03, documento 04).
+// Funciones puras (ADR-001).
+
+export const ZONA_HORARIA = "America/Bogota";
+
+// Colombia usa UTC−5 todo el año, sin horario de verano.
+const DESFASE_COLOMBIA = "-05:00";
+
+const partesDeFecha = new Intl.DateTimeFormat("en-US", {
+  timeZone: ZONA_HORARIA,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+const formatoHoraVisible = new Intl.DateTimeFormat("es-CO", {
+  timeZone: ZONA_HORARIA,
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+function partes(instante) {
+  const fecha = aFecha(instante);
+  const valores = {};
+  for (const { type, value } of partesDeFecha.formatToParts(fecha)) valores[type] = value;
+  return valores;
+}
+
+function aFecha(instante) {
+  const fecha = instante instanceof Date ? instante : new Date(instante);
+  if (Number.isNaN(fecha.getTime())) throw new RangeError(`Instante no válido: ${instante}`);
+  return fecha;
+}
+
+/** true si el texto es un instante ISO 8601 que se puede interpretar. */
+export function esInstanteValido(texto) {
+  return typeof texto === "string" && /^\d{4}-\d{2}-\d{2}T/.test(texto) && !Number.isNaN(Date.parse(texto));
+}
+
+/** true si el texto tiene la forma AAAA-MM-DD y es una fecha real. */
+export function esFechaNegocioValida(texto) {
+  if (typeof texto !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
+  const fecha = new Date(`${texto}T12:00:00Z`);
+  return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === texto;
+}
+
+/**
+ * Fecha de negocio (AAAA-MM-DD) de un instante, en hora de Colombia (RN-03).
+ * Un turno que empieza a las 11:30 p. m. pertenece a ese día aunque termine
+ * al día siguiente.
+ * @param {string|Date} instante
+ * @returns {string}
+ */
+export function fechaNegocio(instante) {
+  const p = partes(instante);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** Hora de un instante en Colombia en formato HH:MM, para campos de hora. */
+export function horaLocal(instante) {
+  const p = partes(instante);
+  return `${p.hour}:${p.minute}`;
+}
+
+/** Hora visible para el conductor: "10:42 p. m.". */
+export function formatoHora(instante) {
+  return formatoHoraVisible.format(aFecha(instante));
+}
+
+/**
+ * Instante ISO 8601 UTC a partir de una fecha y una hora de Colombia.
+ * Sirve para corregir la hora de inicio o de fin de un turno (HU-01, HU-02).
+ * @param {string} fecha AAAA-MM-DD
+ * @param {string} hora HH:MM
+ * @returns {string}
+ */
+export function instanteDesdeFechaYHora(fecha, hora) {
+  if (!esFechaNegocioValida(fecha) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(hora))) {
+    throw new RangeError(`Fecha u hora no válida: ${fecha} ${hora}`);
+  }
+  return new Date(`${fecha}T${hora}:00${DESFASE_COLOMBIA}`).toISOString();
+}
+
+/** Horas entre dos instantes, con decimales. */
+export function duracionHoras(inicio, fin) {
+  return (aFecha(fin).getTime() - aFecha(inicio).getTime()) / 3_600_000;
+}

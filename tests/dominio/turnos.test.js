@@ -1,0 +1,109 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  turnoAbierto,
+  ultimoTurnoCerrado,
+  kmInicialSugerido,
+  kmFueraDeTurno,
+  validarInicioTurno,
+  validarCierreTurno,
+  erroresDeTurno,
+  kmRecorrido,
+  horasDelTurno,
+} from "../../js/dominio/turnos.js";
+
+// Datos ficticios.
+const turnoCerrado = {
+  estado: "cerrado",
+  inicio: "2026-12-06T23:00:00.000Z",
+  fin: "2026-12-07T05:00:00.000Z",
+  fechaNegocio: "2026-12-06",
+  kmInicial: 10000,
+  kmFinal: 10150,
+  kmFueraDeTurno: 0,
+};
+const turnoCerradoMasAntiguo = { ...turnoCerrado, inicio: "2026-12-05T23:00:00.000Z", kmFinal: 9900 };
+
+test("turnoAbierto encuentra el turno abierto o devuelve null (RN-05)", () => {
+  assert.equal(turnoAbierto([turnoCerrado]), null);
+  const abierto = { ...turnoCerrado, estado: "abierto" };
+  assert.equal(turnoAbierto([turnoCerrado, abierto]), abierto);
+});
+
+test("el km inicial se sugiere con el km final del último turno cerrado (RN-04)", () => {
+  assert.equal(ultimoTurnoCerrado([turnoCerradoMasAntiguo, turnoCerrado]), turnoCerrado);
+  assert.equal(kmInicialSugerido(turnoCerrado), 10150);
+  assert.equal(kmInicialSugerido(null), null);
+});
+
+test("km fuera de turno: solo cuenta si el km inicial es mayor (RN-04)", () => {
+  assert.equal(kmFueraDeTurno(10170, turnoCerrado), 20);
+  assert.equal(kmFueraDeTurno(10150, turnoCerrado), 0);
+  assert.equal(kmFueraDeTurno(10100, turnoCerrado), 0);
+  assert.equal(kmFueraDeTurno(500, null), 0);
+});
+
+test("validarInicioTurno crea un turno abierto con su fecha de negocio (HU-01)", () => {
+  const r = validarInicioTurno({ inicio: "2026-12-08T03:30:00.000Z", kmInicial: 10170, turnos: [turnoCerrado] });
+  assert.equal(r.valido, true);
+  assert.deepEqual(r.advertencias, []);
+  assert.deepEqual(r.turno, {
+    estado: "abierto",
+    inicio: "2026-12-08T03:30:00.000Z",
+    fechaNegocio: "2026-12-07",
+    kmInicial: 10170,
+    kmFueraDeTurno: 20,
+  });
+});
+
+test("validarInicioTurno no permite dos turnos abiertos (RN-05, HU-01 criterio 4)", () => {
+  const abierto = { ...turnoCerrado, estado: "abierto" };
+  const r = validarInicioTurno({ inicio: "2026-12-08T03:30:00.000Z", kmInicial: 10170, turnos: [abierto] });
+  assert.equal(r.valido, false);
+});
+
+test("validarInicioTurno rechaza km o inicio no válidos y advierte si el km baja", () => {
+  const base = { inicio: "2026-12-08T03:30:00.000Z", turnos: [turnoCerrado] };
+  for (const kmInicial of [-1, 1.5, "100", 10_000_000]) {
+    assert.equal(validarInicioTurno({ ...base, kmInicial }).valido, false, `km ${kmInicial}`);
+  }
+  assert.equal(validarInicioTurno({ ...base, inicio: "ayer", kmInicial: 10170 }).valido, false);
+  const menor = validarInicioTurno({ ...base, kmInicial: 10100 });
+  assert.equal(menor.valido, true);
+  assert.equal(menor.advertencias.length, 1);
+  assert.equal(menor.turno.kmFueraDeTurno, 0);
+});
+
+test("validarCierreTurno cierra el turno y rechaza fin o km no válidos (RN-01, HU-02 criterio 2)", () => {
+  const abierto = { estado: "abierto", inicio: "2026-12-08T03:30:00.000Z", fechaNegocio: "2026-12-07", kmInicial: 10170, kmFueraDeTurno: 20 };
+  const ok = validarCierreTurno(abierto, { fin: "2026-12-08T09:00:00.000Z", kmFinal: 10300 });
+  assert.equal(ok.valido, true);
+  assert.equal(ok.turno.estado, "cerrado");
+  assert.equal(kmRecorrido(ok.turno), 130);
+  assert.equal(horasDelTurno(ok.turno), 5.5);
+
+  const kmMenor = validarCierreTurno(abierto, { fin: "2026-12-08T09:00:00.000Z", kmFinal: 10100 });
+  assert.equal(kmMenor.valido, false);
+  assert.match(kmMenor.error, /km final no puede ser menor/);
+
+  const finAntes = validarCierreTurno(abierto, { fin: "2026-12-08T03:00:00.000Z", kmFinal: 10300 });
+  assert.equal(finAntes.valido, false);
+  assert.match(finAntes.error, /posterior/);
+
+  assert.equal(validarCierreTurno(turnoCerrado, { fin: turnoCerrado.fin, kmFinal: 10200 }).valido, false);
+
+  // Compara instantes, no textos: el mismo momento escrito con desfase de Colombia.
+  const finConDesfase = validarCierreTurno(abierto, { fin: "2026-12-07T22:00:00-05:00", kmFinal: 10300 });
+  assert.equal(finConDesfase.valido, false, "22:00 en Colombia es antes del inicio (22:30)");
+});
+
+test("erroresDeTurno acepta un turno cerrado válido y el km igual al inicial", () => {
+  assert.deepEqual(erroresDeTurno(turnoCerrado), []);
+  assert.deepEqual(erroresDeTurno({ ...turnoCerrado, kmFinal: turnoCerrado.kmInicial }), []);
+});
+
+test("kmRecorrido y horasDelTurno son null en un turno abierto", () => {
+  const abierto = { ...turnoCerrado, estado: "abierto" };
+  assert.equal(kmRecorrido(abierto), null);
+  assert.equal(horasDelTurno(abierto), null);
+});
