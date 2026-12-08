@@ -350,7 +350,7 @@ Todas las funcionalidades del alcance tienen al menos una historia.
 | Rol | Nombre | Fecha | Medio |
 |---|---|---|---|
 | Cliente | | | |
-| Desarrollador | Sergio Alexander Sepúlveda Alvarado | | |
+| Desarrollador | Sergio Alexander Sepúlveda Alvarado | 2026-12-08 | Revisión del documento |
 
 ## Referencias
 

@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Proyecto | Cuadre: app de contabilidad para conductor de plataformas de transporte |
-| Versión | 0.2 |
+| Versión | 0.3 |
 | Fecha | 2026-12-08 |
 | Autor | Sergio Alexander Sepúlveda Alvarado |
 | Estado | Aprobada |
@@ -15,6 +15,7 @@
 |---|---|---|
 | 0.1 | 2026-11-24 | Primer borrador: ADR-001 a ADR-005 |
 | 0.2 | 2026-12-08 | Nombre del producto: Cuadre. Aprobación del desarrollador; sin cambios en las decisiones |
+| 0.3 | 2026-12-08 | ADR-006: integración continua con GitHub Actions |
 
 ---
 
@@ -29,6 +30,7 @@ Este documento registra las decisiones de arquitectura con su contexto, las opci
 | ADR-003 | CSS propio con variables, sin Tailwind | Aceptada |
 | ADR-004 | Service worker propio para funcionar sin conexión | Aceptada |
 | ADR-005 | Base de seguridad del cliente | Aceptada |
+| ADR-006 | Integración continua con GitHub Actions | Aceptada |
 
 ---
 
@@ -152,6 +154,37 @@ Reglas de datos:
 
 ---
 
+## ADR-006 — Integración continua con GitHub Actions
+
+**Contexto.** Las pruebas de `js/dominio` (RNF-10) solo protegen el proyecto si se ejecutan en cada cambio, no solo cuando el desarrollador se acuerda. El trabajo se hace en ramas y pull requests, y el repositorio es público en GitHub. RNF-15 y las reglas del proyecto exigen justificar cada dependencia de terceros, y una acción de GitHub Actions es código de un tercero que se ejecuta con acceso al repositorio.
+
+**Opciones evaluadas.**
+
+| Opción | Evaluación |
+|---|---|
+| Sin integración continua: pruebas solo en el equipo del desarrollador | Cero dependencias, pero un pull request puede fusionarse con pruebas fallidas sin que nadie lo note |
+| **GitHub Actions** | Integrado con los pull requests; sin costo en repositorios públicos con los ejecutores estándar (OBJ-06); requiere usar acciones de terceros |
+| Otro servicio de integración continua | Agrega una cuenta y un proveedor externo más, sin ventaja para este proyecto |
+
+**Decisión.** Un flujo `.github/workflows/pruebas.yml` ejecuta `node --test` en cada pull request y en cada push a `main`, con estos controles:
+
+| Control | Cómo se aplica |
+|---|---|
+| Permisos mínimos | `permissions: contents: read`: el token del flujo solo lee el contenido del repositorio |
+| Acciones fijadas | Solo acciones publicadas por GitHub (`actions/checkout` y `actions/setup-node`), fijadas al hash completo del commit, con un comentario que indica la versión. Una etiqueta de versión puede moverse; un hash no |
+| Versiones con uso previo | Al actualizar una acción se elige una versión publicada hace al menos dos semanas y se actualizan juntos el hash y el comentario |
+| Sin credenciales persistentes | `persist-credentials: false` en `actions/checkout`: el token no queda guardado en la copia del repositorio |
+| Sin secretos | El flujo no usa secretos ni publica nada |
+| Límite de tiempo | `timeout-minutes: 5` |
+| Versión de Node | Versión mayor fija (`26`, LTS), la misma que usa el desarrollador |
+
+**Consecuencias.**
+- Cada pull request muestra si las pruebas pasan antes de fusionarlo.
+- Las acciones no se actualizan solas: hay que revisarlas y cambiar el hash a mano. Se acepta ese trabajo a cambio de que nadie pueda cambiar el código que se ejecuta sin un pull request.
+- Para que las pruebas fallidas bloqueen la fusión, hay que exigir la comprobación "node --test" en la protección de la rama `main`; eso se configura en GitHub, no en el repositorio.
+
+---
+
 ## 2. Aprobación
 
 | Rol | Nombre | Fecha | Medio |
@@ -167,3 +200,6 @@ Reglas de datos:
 - Node.js. *Test runner*. https://nodejs.org/api/test.html
 - Tailwind CSS. *Play CDN*. https://tailwindcss.com/docs/installation/play-cdn
 - OWASP. *CSV Injection*. https://owasp.org/www-community/attacks/CSV_Injection
+- GitHub Docs. *Secure use reference* (GitHub Actions). https://docs.github.com/en/actions/reference/security/secure-use
+- GitHub Docs. *Use GITHUB_TOKEN for authentication in workflows*. https://docs.github.com/en/actions/tutorials/authenticate-with-github_token
+- GitHub Docs. *GitHub Actions billing*. https://docs.github.com/en/billing/concepts/product-billing/github-actions

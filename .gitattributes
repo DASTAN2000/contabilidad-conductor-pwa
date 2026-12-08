@@ -1,0 +1,8 @@
+# Saltos de línea LF en el repositorio y en la copia de trabajo, también en Windows.
+* text=auto eol=lf
+
+# Archivos binarios: sin conversión.
+*.png binary
+*.ico binary
+*.jpg binary
+*.webp binary

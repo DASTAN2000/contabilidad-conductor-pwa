@@ -1,0 +1,117 @@
+/* Estilos de Cuadre (ADR-003): CSS propio con variables, tema claro y
+   tipografía del sistema. Esta es la base mínima del esqueleto; el diseño
+   completo llega en el PR de diseño base. */
+
+:root {
+  --color-fondo: #ffffff;
+  --color-superficie: #f3f4f6;
+  --color-texto: #111827;
+  --color-texto-suave: #4b5563;
+  --color-borde: #9ca3af;
+  --color-primario: #1d4ed8;
+  --color-primario-texto: #ffffff;
+
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 16px;
+  --espacio-4: 24px;
+
+  --tamano-tocable: 48px;
+  --radio: 10px;
+  --fuente: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--fuente);
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--color-texto);
+  background: var(--color-fondo);
+}
+
+[hidden] { display: none !important; }
+
+/* Enlace para saltar al contenido (accesibilidad con teclado) */
+.saltar {
+  position: absolute;
+  left: var(--espacio-2);
+  top: -100px;
+  padding: var(--espacio-2) var(--espacio-3);
+  background: var(--color-primario);
+  color: var(--color-primario-texto);
+  border-radius: var(--radio);
+  z-index: 10;
+}
+.saltar:focus { top: var(--espacio-2); }
+
+.barra {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.marca { font-weight: 700; font-size: 1.2rem; }
+
+.contenido {
+  flex: 1;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--espacio-3);
+}
+.contenido:focus { outline: none; }
+
+h1 { font-size: 1.4rem; margin: 0 0 var(--espacio-2); }
+h1:focus { outline: none; }
+
+.nota { margin: 0; color: var(--color-texto-suave); }
+
+/* Navegación inferior */
+.navegacion {
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid var(--color-borde);
+  background: var(--color-fondo);
+}
+
+.navegacion ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navegacion a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tamano-tocable);
+  padding: var(--espacio-2) var(--espacio-1);
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.navegacion a[aria-current="page"] {
+  color: var(--color-primario);
+  font-weight: 700;
+}
+
+.navegacion a:focus-visible,
+.contenido a:focus-visible {
+  outline: 3px solid var(--color-primario);
+  outline-offset: -3px;
+}
+
+.aviso-sin-js { padding: var(--espacio-3); }
