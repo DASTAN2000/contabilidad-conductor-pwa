@@ -10,9 +10,9 @@ La fuente de verdad de los requerimientos es `docs/`. Lee `docs/01-vision-y-alca
 
 ## Estado actual
 
-- Fase: **construcción del incremento 1**. Aprobados: `01-vision-y-alcance.md` (v0.4), `02-glosario-y-reglas-de-negocio.md` (v0.4), `03-historias-de-usuario.md` (v0.3), `04-modelo-de-datos.md` (v0.2) y `06-decisiones-de-arquitectura.md` (v0.2).
+- Fase: **construcción del incremento 1**. Aprobados: `01-vision-y-alcance.md` (v0.4), `02-glosario-y-reglas-de-negocio.md` (v0.4), `03-historias-de-usuario.md` (v0.3), `04-modelo-de-datos.md` (v0.2) y `06-decisiones-de-arquitectura.md` (v0.3).
 - Los términos y reglas de `02` (IDs RN-xx) son obligatorios: usa sus nombres exactos en código, interfaz y pruebas.
-- Arquitectura: `06-decisiones-de-arquitectura.md` (ADR-001 a ADR-005). Respétala; cambiarla exige un ADR nuevo.
+- Arquitectura: `06-decisiones-de-arquitectura.md` (ADR-001 a ADR-006). Respétala; cambiarla exige un ADR nuevo.
 - Modelo de datos: `04-modelo-de-datos.md` (esquema IndexedDB versión 1). Se guardan hechos, no resultados.
 - Prueba de concepto (incremento 0) terminada: OBJ-01 cumplido. `poc/captura/` se conserva como referencia hasta la prueba de campo.
 - Incremento 1 (documento 03, sección 4) aprobado por Sergio el 2026-12-08, en 15 PRs pequeños: uno a la vez, cada uno desde `main` actualizada, y el siguiente solo cuando Sergio fusione el anterior. Las pantallas se diseñan con el plugin Frontend Design partiendo de la prueba de concepto. Los documentos 05, 07 y 08 van después.
@@ -34,7 +34,8 @@ La fuente de verdad de los requerimientos es `docs/`. Lee `docs/01-vision-y-alca
 - IndexedDB nativo solo a través de `js/datos`; montos como enteros COP; IDs con `crypto.randomUUID()` (ADR-002).
 - CSS propio con variables; sin Tailwind ni fuentes externas (ADR-003).
 - Service worker propio, caché versionada (ADR-004).
-- Pruebas de `js/dominio` con `node --test`, sin paquetes.
+- Pruebas de `js/dominio` con `node --test`, sin paquetes: `node --test "tests/**/*.test.js" "poc/captura/*.test.js"`.
+- GitHub Actions corre esas pruebas en cada PR (ADR-006): permisos de solo lectura y acciones fijadas al hash completo del commit, con un comentario que indica la versión.
 
 ## Seguridad
 

@@ -1,0 +1,35 @@
+# Corre las pruebas con node --test en cada pull request y en cada push a main (ADR-006).
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Permisos mínimos: el token del flujo solo puede leer el contenido del repositorio.
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: node --test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Acciones fijadas al hash completo del commit; el comentario indica la versión.
+      - name: Descargar el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+
+      - name: Ejecutar las pruebas
+        run: node --test "tests/**/*.test.js" "poc/captura/*.test.js"
