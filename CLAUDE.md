@@ -4,21 +4,23 @@ Instrucciones para Claude Code en este repositorio.
 
 ## Proyecto
 
-PWA mobile-first y offline para que un conductor que trabaja con Uber y Didi a la vez registre sus carreras, gastos y liquidaciones, reemplazando un cuaderno. Proyecto de portafolio de Sergio Sepúlveda (estudiante de Ingeniería de Software), llevado con un proceso profesional: documentación antes del código.
+**Cuadre**: PWA mobile-first y offline para que un conductor que trabaja con Uber y Didi a la vez registre sus carreras, gastos y liquidaciones, reemplazando un cuaderno. Proyecto de portafolio de Sergio Sepúlveda (estudiante de Ingeniería de Software), llevado con un proceso profesional: documentación antes del código.
 
 La fuente de verdad de los requerimientos es `docs/`. Lee `docs/01-vision-y-alcance.md` antes de proponer cualquier cambio.
 
 ## Estado actual
 
-- Fase: **requerimientos → arquitectura**. Aprobados: `01-vision-y-alcance.md` (v0.3), `02-glosario-y-reglas-de-negocio.md` (v0.3) y `03-historias-de-usuario.md` (v0.2).
+- Fase: **construcción del incremento 1**. Aprobados: `01-vision-y-alcance.md` (v0.4), `02-glosario-y-reglas-de-negocio.md` (v0.4), `03-historias-de-usuario.md` (v0.3), `04-modelo-de-datos.md` (v0.2) y `06-decisiones-de-arquitectura.md` (v0.2).
 - Los términos y reglas de `02` (IDs RN-xx) son obligatorios: usa sus nombres exactos en código, interfaz y pruebas.
 - Arquitectura: `06-decisiones-de-arquitectura.md` (ADR-001 a ADR-005). Respétala; cambiarla exige un ADR nuevo.
 - Modelo de datos: `04-modelo-de-datos.md` (esquema IndexedDB versión 1). Se guardan hechos, no resultados.
-- Siguiente: incremento 1 (documento 03, sección 4), cuando Sergio lo pida. Las pantallas se diseñan con el plugin Frontend Design partiendo de la prueba de concepto. Los documentos 05, 07 y 08 van después.
-- **No escribas código de la aplicación** hasta que Sergio lo apruebe explícitamente. La excepción prevista es la prueba de concepto de captura (página mínima para cronometrar el registro de una carrera), cuando él la pida.
+- Prueba de concepto (incremento 0) terminada: OBJ-01 cumplido. `poc/captura/` se conserva como referencia hasta la prueba de campo.
+- Incremento 1 (documento 03, sección 4) aprobado por Sergio el 2026-12-08, en 15 PRs pequeños: uno a la vez, cada uno desde `main` actualizada, y el siguiente solo cuando Sergio fusione el anterior. Las pantallas se diseñan con el plugin Frontend Design partiendo de la prueba de concepto. Los documentos 05, 07 y 08 van después.
+- **No escribas código fuera de ese plan** sin que Sergio lo apruebe explícitamente.
 
 ## Decisiones tomadas
 
+- Nombre del producto: **Cuadre**. Nombre técnico `cuadre` para la base de datos IndexedDB y el formato del respaldo (documento 04).
 - Arquitectura local primero: datos solo en el dispositivo, sin servidor. Preparada para una futura fase con nube: identificadores únicos por registro, campo de usuario y una capa de acceso a datos reemplazable.
 - Publicación en GitHub Pages. Costo de operación $0.
 - Plataforma objetivo: Android con Chrome.

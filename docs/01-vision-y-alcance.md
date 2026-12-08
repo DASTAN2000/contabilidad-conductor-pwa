@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Proyecto | App de contabilidad para conductor de plataformas de transporte (nombre por definir) |
-| Versión | 0.3 |
-| Fecha | 2026-11-24 |
+| Proyecto | Cuadre: app de contabilidad para conductor de plataformas de transporte |
+| Versión | 0.4 |
+| Fecha | 2026-12-08 |
 | Autor | Sergio Alexander Sepúlveda Alvarado |
 | Cliente | Conductor de Uber y Didi (usuario único en la v1) |
 | Estado | Aprobada |
@@ -14,8 +14,9 @@
 | Versión | Fecha | Cambios |
 |---|---|---|
 | 0.1 | 2026-11-18 | Primer borrador |
-| 0.3 | 2026-11-24 | Incorpora la ronda 3 de entrevista: el parqueadero es un apartado, el fondo del carro se acumula y se resuelven los supuestos S-06 y S-07. Aprobación del cliente |
 | 0.2 | 2026-11-21 | Incorpora las rondas 1 y 2 de entrevista y las fotos del cuaderno: registro por carrera, plataforma por carrera, saldo acumulado de las plataformas, método de sobres, dos ciclos semanales, categorías de gasto y supuestos pendientes |
+| 0.3 | 2026-11-24 | Incorpora la ronda 3 de entrevista: el parqueadero es un apartado, el fondo del carro se acumula y se resuelven los supuestos S-06 y S-07. Aprobación del cliente |
+| 0.4 | 2026-12-08 | Nombre del producto: Cuadre (cierra la pregunta abierta 1). Resultado de la prueba de concepto: OBJ-01 cumplido y R-04 mitigado |
 
 ---
 
@@ -53,6 +54,8 @@ El conductor trabaja con Uber y Didi al mismo tiempo, alternando entre ellas en 
 | OBJ-04 | Saldo estimado por plataforma cercano al real | Se compara el saldo estimado con el saldo real de cada plataforma durante la prueba de campo |
 | OBJ-05 | Reemplazar el cuaderno | Tras 4 semanas de uso, el conductor ya no usa el cuaderno |
 | OBJ-06 | Costo de operación $0 | Sin servicios de pago en la v1 |
+
+**Resultado de la prueba de concepto (incremento 0):** en la sesión con el conductor, la mediana de las carreras registradas sin cambiar plataforma ni medio de pago fue de 6,75 s, y 18 de 20 carreras se registraron en 10 s o menos. OBJ-01 se considera cumplido en la prueba de concepto; se volverá a medir en la prueba de campo. Los datos de la sesión se conservan fuera del repositorio.
 
 ## 5. Alcance de la versión 1 (MVP)
 
@@ -129,13 +132,13 @@ Lista inicial. La matriz completa (probabilidad, impacto y tratamiento según IS
 | R-01 | Pérdida de datos por borrado del navegador o pérdida del celular | Respaldo (F-13) y recordatorio periódico de respaldar |
 | R-02 | Error al ingresar o dictar un monto | Confirmación antes de guardar (F-05) y edición posterior |
 | R-03 | El saldo estimado difiere del real por la comisión variable | Conciliación con el saldo real (F-07) |
-| R-04 | Registrar toma más tiempo que el cuaderno y el conductor abandona la app | Prueba de concepto de captura antes del diseño final |
+| R-04 | Registrar toma más tiempo que el cuaderno y el conductor abandona la app | Prueba de concepto de captura antes del diseño final. Realizada: OBJ-01 cumplido (sección 4) |
 | R-05 | Confusión entre "saldo a favor" (de la plataforma) y "total de semana a favor" (sobrante del sobre de gastos) | Glosario y nombres distintos en la interfaz |
 | R-06 | Supuestos S-03 a S-05 resultan falsos | Validarlos en la prueba de campo; los valores afectados son configurables |
 
 ## 10. Preguntas abiertas
 
-1. Nombre del producto.
+Ninguna. El nombre del producto quedó definido en la v0.4: **Cuadre**.
 
 ## 11. Documentos relacionados
 

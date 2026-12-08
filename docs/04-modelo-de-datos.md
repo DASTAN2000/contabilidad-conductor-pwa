@@ -2,18 +2,19 @@
 
 | Campo | Valor |
 |---|---|
-| Proyecto | App de contabilidad para conductor de plataformas de transporte (nombre por definir) |
-| Versión | 0.1 |
-| Fecha | 2026-12-03 |
+| Proyecto | Cuadre: app de contabilidad para conductor de plataformas de transporte |
+| Versión | 0.2 |
+| Fecha | 2026-12-08 |
 | Autor | Sergio Alexander Sepúlveda Alvarado |
-| Estado | En revisión |
-| Documentos base | [02](02-glosario-y-reglas-de-negocio.md) v0.3 · [03](03-historias-de-usuario.md) v0.2 · [06](06-decisiones-de-arquitectura.md) v0.1 |
+| Estado | Aprobada |
+| Documentos base | [02](02-glosario-y-reglas-de-negocio.md) v0.4 · [03](03-historias-de-usuario.md) v0.3 · [06](06-decisiones-de-arquitectura.md) v0.2 |
 
 ## Historial de versiones
 
 | Versión | Fecha | Cambios |
 |---|---|---|
 | 0.1 | 2026-12-03 | Primer borrador: esquema versión 1 |
+| 0.2 | 2026-12-08 | Nombre técnico `cuadre` para la base de datos y el formato del respaldo. Aprobación del desarrollador |
 
 ---
 
@@ -161,7 +162,7 @@ El archivo de respaldo (HU-15) es un JSON con esta forma:
 
 ```json
 {
-  "formato": "contabilidad-conductor",
+  "formato": "cuadre",
   "versionEsquema": 1,
   "exportadoEn": "2026-12-03T22:00:00.000Z",
   "datos": {
@@ -180,7 +181,7 @@ Al restaurar, el archivo se valida **completo** antes de tocar los datos actuale
 
 ## 7. Versiones del esquema
 
-- La base de datos se llama `contabilidad-conductor` y empieza en la versión 1.
+- La base de datos se llama `cuadre` y empieza en la versión 1.
 - Cada cambio de esquema sube la versión y agrega una migración en el evento `upgradeneeded` (ADR-002), sin perder datos.
 - Un respaldo de una versión anterior se migra al restaurarlo; uno de una versión posterior se rechaza.
 
@@ -188,4 +189,4 @@ Al restaurar, el archivo se valida **completo** antes de tocar los datos actuale
 
 | Rol | Nombre | Fecha | Medio |
 |---|---|---|---|
-| Desarrollador | Sergio Alexander Sepúlveda Alvarado | | |
+| Desarrollador | Sergio Alexander Sepúlveda Alvarado | 2026-12-08 | Revisión del documento |

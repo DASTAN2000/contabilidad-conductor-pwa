@@ -2,18 +2,19 @@
 
 | Campo | Valor |
 |---|---|
-| Proyecto | App de contabilidad para conductor de plataformas de transporte (nombre por definir) |
-| Versión | 0.1 |
-| Fecha | 2026-11-24 |
+| Proyecto | Cuadre: app de contabilidad para conductor de plataformas de transporte |
+| Versión | 0.2 |
+| Fecha | 2026-12-08 |
 | Autor | Sergio Alexander Sepúlveda Alvarado |
-| Estado | En revisión |
-| Documentos base | [01](01-vision-y-alcance.md) v0.3 · [02](02-glosario-y-reglas-de-negocio.md) v0.3 · [03](03-historias-de-usuario.md) v0.2 |
+| Estado | Aprobada |
+| Documentos base | [01](01-vision-y-alcance.md) v0.4 · [02](02-glosario-y-reglas-de-negocio.md) v0.4 · [03](03-historias-de-usuario.md) v0.3 |
 
 ## Historial de versiones
 
 | Versión | Fecha | Cambios |
 |---|---|---|
 | 0.1 | 2026-11-24 | Primer borrador: ADR-001 a ADR-005 |
+| 0.2 | 2026-12-08 | Nombre del producto: Cuadre. Aprobación del desarrollador; sin cambios en las decisiones |
 
 ---
 
@@ -155,7 +156,7 @@ Reglas de datos:
 
 | Rol | Nombre | Fecha | Medio |
 |---|---|---|---|
-| Desarrollador | Sergio Alexander Sepúlveda Alvarado | | |
+| Desarrollador | Sergio Alexander Sepúlveda Alvarado | 2026-12-08 | Revisión del documento |
 
 ## Referencias
 
