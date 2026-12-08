@@ -8,6 +8,9 @@ import {
   PORCENTAJE_COMISION_POR_DEFECTO,
   META_SEGUNDOS,
   interpretarMonto,
+  soloDigitos,
+  formatearMontoEscrito,
+  posicionTrasDigitos,
   textoDeSaldo,
   saldoEstimado,
   formatoCOP,
@@ -43,6 +46,7 @@ const estado = {
   ultima: { plataforma: "uber", medioDePago: "tarjeta" },
   seleccion: { plataforma: "uber", medioDePago: "tarjeta" },
   inicio: null, // performance.now() al abrir el registro.
+  montoAnterior: "", // Último valor formateado del campo de monto.
   temporizadorConfirmacion: null,
 };
 
@@ -52,6 +56,7 @@ function abrirRegistro() {
   estado.inicio = performance.now();
   estado.seleccion = { ...estado.ultima };
   ui.monto.value = "";
+  estado.montoAnterior = "";
   ui.error.textContent = "";
   ocultarConfirmacion();
   pintarOpciones();
@@ -103,6 +108,36 @@ function guardar(evento) {
   cerrarRegistro();
   mostrarConfirmacion(carrera);
   pintarTodo();
+}
+
+// Muestra el punto de miles mientras se escribe ("40000" → "40.000") y
+// descarta todo lo que no sea dígito. El cursor queda después del mismo dígito.
+function formatearMientrasEscribe(evento) {
+  if (evento.isComposing) return;
+  const campo = ui.monto;
+  const cursor = campo.selectionStart ?? campo.value.length;
+  let digitos = soloDigitos(campo.value);
+  let digitosAntesDelCursor = soloDigitos(campo.value.slice(0, cursor)).length;
+
+  // Si al borrar solo desapareció un punto, el formato lo volvería a poner y
+  // parecería que Borrar no hace nada: se borra también el dígito anterior.
+  if (
+    evento.inputType === "deleteContentBackward" &&
+    digitos === soloDigitos(estado.montoAnterior) &&
+    digitosAntesDelCursor > 0
+  ) {
+    digitos = digitos.slice(0, digitosAntesDelCursor - 1) + digitos.slice(digitosAntesDelCursor);
+    digitosAntesDelCursor -= 1;
+  }
+
+  const formateado = formatearMontoEscrito(digitos);
+  if (formateado !== campo.value) {
+    campo.value = formateado;
+    const posicion = posicionTrasDigitos(formateado, digitosAntesDelCursor);
+    campo.setSelectionRange(posicion, posicion);
+  }
+  estado.montoAnterior = formateado;
+  ui.error.textContent = "";
 }
 
 // Criterio 3: cada cambio de plataforma o medio de pago es un solo toque.
@@ -224,6 +259,7 @@ async function copiarResultados() {
 ui.abrirRegistro.addEventListener("click", abrirRegistro);
 ui.cancelar.addEventListener("click", cerrarRegistro);
 ui.registro.addEventListener("submit", guardar);
+ui.monto.addEventListener("input", formatearMientrasEscribe);
 ui.copiar.addEventListener("click", copiarResultados);
 for (const grupo of ui.grupos) {
   grupo.addEventListener("click", elegirOpcion);

@@ -6,6 +6,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   interpretarMonto,
+  formatearMontoEscrito,
+  posicionTrasDigitos,
   comisionEstimada,
   saldoEstimado,
   textoDeSaldo,
@@ -30,6 +32,45 @@ test("interpretarMonto rechaza vacío, 0, texto, decimales y montos enormes (RN-
   for (const texto of ["", "   ", "0", "000", "abc", "12,5", "-5000", "1234567890", null, undefined]) {
     assert.equal(interpretarMonto(texto).valido, false, `debería rechazar ${JSON.stringify(texto)}`);
   }
+});
+
+test("formatearMontoEscrito agrega el punto de miles mientras se escribe", () => {
+  const casos = [
+    ["", ""],
+    ["4", "4"],
+    ["400", "400"],
+    ["4000", "4.000"],
+    ["40000", "40.000"],
+    ["1500000", "1.500.000"],
+    ["40.0000", "400.000"], // al escribir un dígito más sobre un valor ya formateado
+    ["40.00", "4.000"], // al borrar un dígito
+  ];
+  for (const [entrada, esperado] of casos) {
+    assert.equal(formatearMontoEscrito(entrada), esperado, `entrada ${JSON.stringify(entrada)}`);
+  }
+});
+
+test("formatearMontoEscrito acepta solo dígitos, quita ceros a la izquierda y limita a 9 dígitos", () => {
+  assert.equal(formatearMontoEscrito("4a0-0,0 0"), "40.000");
+  assert.equal(formatearMontoEscrito("0"), "0");
+  assert.equal(formatearMontoEscrito("000"), "0");
+  assert.equal(formatearMontoEscrito("05000"), "5.000");
+  assert.equal(formatearMontoEscrito("1234567890"), "123.456.789");
+  assert.equal(formatearMontoEscrito(null), "");
+});
+
+test("el monto formateado se guarda como entero (RN-06)", () => {
+  assert.deepEqual(interpretarMonto(formatearMontoEscrito("40000")), { valido: true, montoAnotado: 40000 });
+  assert.deepEqual(interpretarMonto(formatearMontoEscrito("1500000")), { valido: true, montoAnotado: 1500000 });
+  assert.equal(interpretarMonto(formatearMontoEscrito("000")).valido, false);
+});
+
+test("posicionTrasDigitos ubica el cursor después de N dígitos, saltando los puntos", () => {
+  assert.equal(posicionTrasDigitos("40.000", 0), 0);
+  assert.equal(posicionTrasDigitos("40.000", 2), 2);
+  assert.equal(posicionTrasDigitos("40.000", 3), 4);
+  assert.equal(posicionTrasDigitos("40.000", 5), 6);
+  assert.equal(posicionTrasDigitos("40.000", 9), 6);
 });
 
 test("comisionEstimada sigue RN-11 con el ejemplo del documento 02", () => {
