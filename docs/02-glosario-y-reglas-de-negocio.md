@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Proyecto | App de contabilidad para conductor de plataformas de transporte (nombre por definir) |
-| Versión | 0.3 |
-| Fecha | 2026-11-24 |
+| Proyecto | Cuadre: app de contabilidad para conductor de plataformas de transporte |
+| Versión | 0.4 |
+| Fecha | 2026-12-08 |
 | Autor | Sergio Alexander Sepúlveda Alvarado |
 | Estado | Aprobada |
-| Documento base | [01 — Visión y alcance](01-vision-y-alcance.md) v0.3 |
+| Documento base | [01 — Visión y alcance](01-vision-y-alcance.md) v0.4 |
 
 ## Historial de versiones
 
@@ -16,6 +16,7 @@
 | 0.1 | 2026-11-21 | Primer borrador |
 | 0.2 | 2026-11-21 | Decisiones D-01, D-03 y D-04 tomadas. El fondo del carro se liquida cada mes (S-10) |
 | 0.3 | 2026-11-24 | Ronda 3 de entrevista: el parqueadero pasa a ser apartado (D-02); el fondo del carro se acumula (S-10 era falso); S-09 confirmado; la utilidad del turno descuenta los apartados; ejemplo recalculado |
+| 0.4 | 2026-12-08 | Nombre del producto: Cuadre. Sin cambios en el glosario ni en las reglas |
 
 ---
 

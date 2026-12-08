@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Proyecto | App de contabilidad para conductor de plataformas de transporte (nombre por definir) |
-| Versión | 0.2 |
-| Fecha | 2026-11-24 |
+| Proyecto | Cuadre: app de contabilidad para conductor de plataformas de transporte |
+| Versión | 0.3 |
+| Fecha | 2026-12-08 |
 | Autor | Sergio Alexander Sepúlveda Alvarado |
 | Estado | Aprobada por el desarrollador |
-| Documentos base | [01 — Visión y alcance](01-vision-y-alcance.md) v0.3 · [02 — Glosario y reglas de negocio](02-glosario-y-reglas-de-negocio.md) v0.3 |
+| Documentos base | [01 — Visión y alcance](01-vision-y-alcance.md) v0.4 · [02 — Glosario y reglas de negocio](02-glosario-y-reglas-de-negocio.md) v0.4 |
 
 ## Historial de versiones
 
@@ -15,6 +15,7 @@
 |---|---|---|
 | 0.1 | 2026-11-21 | Primer borrador |
 | 0.2 | 2026-11-24 | Ajustes por la ronda 3: el parqueadero es apartado, fondo del carro acumulado, tema claro (RNF-19). Referencia de objetivos táctiles verificada |
+| 0.3 | 2026-12-08 | Nombre del producto: Cuadre. Resultado del incremento 0 (prueba de concepto): OBJ-01 cumplido |
 
 ---
 
@@ -314,6 +315,8 @@ Las historias se agrupan en incrementos. Cada incremento termina con algo que el
 | 2 — Plataformas | HU-08, HU-09, HU-10, HU-16 | Saber en todo momento cuánto debe o le deben |
 | 3 — Liquidaciones | HU-11, HU-12, HU-13, HU-14 | Reemplazar la hoja de liquidaciones |
 | Opcional | HU-05 | Dictado por voz |
+
+**Resultado del incremento 0:** en la sesión con el conductor, la mediana de las carreras sin cambio de plataforma ni medio de pago fue de 6,75 s y 18 de 20 carreras quedaron en 10 s o menos. El criterio 8 de HU-04 (OBJ-01) se cumple en la prueba de concepto, que se conserva en `poc/captura/` como referencia para el diseño del incremento 1. Los datos de la sesión no se publican en este repositorio.
 
 El respaldo (HU-15) va en el incremento 1 a propósito: desde el primer día que el conductor use el sistema con datos reales, debe poder protegerlos (R-01).
 
