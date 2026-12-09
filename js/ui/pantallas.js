@@ -2,6 +2,7 @@
 // su pantalla real, en su propio archivo dentro de js/ui/.
 
 import { pantallaInicio } from "./inicio.js";
+import { pantallaTurno } from "./turno.js";
 
 /**
  * Crea una pantalla provisional con título y una nota.
@@ -25,7 +26,7 @@ function pantallaProvisional(titulo, nota) {
 
 export const pantallas = Object.freeze({
   inicio: pantallaInicio,
-  turno: pantallaProvisional("Turno", "Aquí se verán las carreras del turno abierto y se cerrará el turno."),
+  turno: pantallaTurno,
   gastos: pantallaProvisional("Gastos", "Aquí se registrarán los gastos y se verá el fondo del carro."),
   turnos: pantallaProvisional("Turnos", "Aquí se verán los turnos cerrados para corregirlos o eliminarlos."),
   datos: pantallaProvisional("Datos", "Aquí se hará el respaldo y la restauración de los datos."),

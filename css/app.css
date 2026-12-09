@@ -196,6 +196,7 @@ input:focus-visible {
 }
 
 .lectura-ventana {
+  min-width: 0;
   display: flex;
   align-items: baseline;
   gap: var(--e2);
@@ -339,6 +340,105 @@ input:focus-visible {
 .saldo-a-recibir { border-color: var(--cuenta); color: var(--cuenta); }
 .saldo-a-pagar { border-color: var(--deuda); color: var(--deuda); background: var(--deuda-fondo); }
 
+/* --- Turno: carreras y cierre --- */
+
+.turno-cuerpo,
+.cierre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.turno-cuerpo h2 { margin: var(--e3) 0 0; }
+
+.cifras-compactas dd { font-size: var(--t-base); }
+
+/* El resultado que importa se lee como en el cuaderno: subrayado doble */
+.cifras .cifra-destacada { border-bottom: 3px double var(--tinta); }
+.cifras .cifra-destacada dt { color: var(--tinta); font-weight: 700; }
+.cifras .cifra-negativa dd { color: var(--deuda); }
+
+.lista-carreras {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--filete);
+}
+
+/* Cada carrera es una fila del cuaderno que se puede tocar para corregirla */
+.carrera {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--e3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--e2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--filete);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.carrera:active { background: var(--seleccion); }
+
+.carrera-monto {
+  font-size: var(--t-subtitulo);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.carrera-hora {
+  align-self: center;
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.carrera-detalle { color: var(--tinta-suave); }
+
+.boton-peligro {
+  border-color: var(--deuda);
+  color: var(--deuda);
+  background: transparent;
+  margin-top: var(--e3);
+}
+
+.bloque-lectura {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+}
+
+.lectura-pequena .lectura-campo {
+  min-height: 48px;
+  font-size: var(--t-titulo);
+}
+
+.apartados {
+  min-width: 0; /* Un fieldset no se encoge por defecto y desbordaba la pantalla */
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+}
+
+.apartados legend {
+  padding: 0;
+  font-size: var(--t-base);
+  font-weight: 700;
+}
+
+.apartados-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e3);
+}
+
 /* --- Registro de carrera --- */
 
 /* Modo registro: solo el formulario, arriba, para que quede completo encima
@@ -346,7 +446,7 @@ input:focus-visible {
 body.registrando .saltar,
 body.registrando .barra,
 body.registrando .navegacion,
-body.registrando .inicio > :not(.registro) { display: none; }
+body.registrando .pantalla > :not(.registro) { display: none; }
 
 body.registrando .contenido { padding-top: var(--e2); }
 

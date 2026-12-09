@@ -104,3 +104,16 @@ export function instanteDesdeHoraReciente(hora, ahora) {
   if (Date.parse(instante) <= aFecha(ahora).getTime()) return instante;
   return new Date(Date.parse(instante) - 86_400_000).toISOString();
 }
+
+/**
+ * Duración legible para el resumen del turno (HU-02, criterio 5):
+ * 10,5 → "10 h 30 min"; 0,25 → "15 min"; 8 → "8 h".
+ * @param {number} horas
+ */
+export function formatoDuracion(horas) {
+  const minutosTotales = Math.max(0, Math.round(horas * 60));
+  const h = Math.floor(minutosTotales / 60);
+  const min = minutosTotales % 60;
+  if (h === 0) return `${min} min`;
+  return min === 0 ? `${h} h` : `${h} h ${min} min`;
+}

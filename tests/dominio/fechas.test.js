@@ -8,6 +8,7 @@ import {
   esInstanteValido,
   esFechaNegocioValida,
   instanteDesdeHoraReciente,
+  formatoDuracion,
 } from "../../js/dominio/fechas.js";
 
 test("fechaNegocio usa la hora de Colombia (UTC−5)", () => {
@@ -54,4 +55,12 @@ test("instanteDesdeHoraReciente usa hoy o, si la hora no ha llegado, ayer (HU-01
   // 11:00 p. m. todavía no llega hoy: es del 7 de diciembre.
   assert.equal(instanteDesdeHoraReciente("23:00", ahora), "2026-12-08T04:00:00.000Z");
   assert.throws(() => instanteDesdeHoraReciente("25:00", ahora), RangeError);
+});
+
+test("formatoDuracion muestra horas y minutos (HU-02, criterio 5)", () => {
+  assert.equal(formatoDuracion(10.5), "10 h 30 min");
+  assert.equal(formatoDuracion(8), "8 h");
+  assert.equal(formatoDuracion(0.25), "15 min");
+  assert.equal(formatoDuracion(7.999), "8 h");
+  assert.equal(formatoDuracion(-1), "0 min");
 });
