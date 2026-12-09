@@ -4,6 +4,9 @@
 /** Validación de longitud (RNF-11): hasta 9 dígitos (menos de mil millones). */
 export const MAXIMO_DIGITOS = 9;
 
+/** Monto más alto que se acepta: 999.999.999 (RNF-11). */
+export const MONTO_MAXIMO = 10 ** MAXIMO_DIGITOS - 1;
+
 /** Límite de verificación por defecto (RN-09, documento 04). */
 export const LIMITE_VERIFICACION_POR_DEFECTO = 200000;
 
