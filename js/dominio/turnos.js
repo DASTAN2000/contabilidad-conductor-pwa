@@ -144,3 +144,22 @@ export function horasDelTurno(turno) {
   if (turno.estado !== ESTADOS_TURNO.cerrado) return null;
   return duracionHoras(turno.inicio, turno.fin);
 }
+
+/**
+ * RN-04 y RN-29: al corregir o eliminar un turno cambia el km fuera de turno
+ * de los turnos posteriores. Recalcula todos en orden de inicio y devuelve
+ * solo los que cambian, ya con el valor nuevo.
+ * @param {Array<object>} turnos
+ * @returns {Array<object>}
+ */
+export function turnosConKmFueraDeTurnoNuevo(turnos) {
+  const ordenados = [...turnos].sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio));
+  const cambiados = [];
+  let anteriorCerrado = null;
+  for (const turno of ordenados) {
+    const valor = kmFueraDeTurno(turno.kmInicial, anteriorCerrado);
+    if (valor !== turno.kmFueraDeTurno) cambiados.push({ ...turno, kmFueraDeTurno: valor });
+    if (turno.estado === ESTADOS_TURNO.cerrado) anteriorCerrado = turno;
+  }
+  return cambiados;
+}

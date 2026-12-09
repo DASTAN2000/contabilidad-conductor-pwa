@@ -10,6 +10,7 @@ import {
   erroresDeTurno,
   kmRecorrido,
   horasDelTurno,
+  turnosConKmFueraDeTurnoNuevo,
 } from "../../js/dominio/turnos.js";
 
 // Datos ficticios.
@@ -106,4 +107,16 @@ test("kmRecorrido y horasDelTurno son null en un turno abierto", () => {
   const abierto = { ...turnoCerrado, estado: "abierto" };
   assert.equal(kmRecorrido(abierto), null);
   assert.equal(horasDelTurno(abierto), null);
+});
+
+test("turnosConKmFueraDeTurnoNuevo recalcula después de corregir o eliminar (RN-04, RN-29)", () => {
+  const primero = { id: "a", estado: "cerrado", inicio: "2026-12-01T13:00:00.000Z", kmInicial: 1000, kmFinal: 1150, kmFueraDeTurno: 0 };
+  const segundo = { id: "b", estado: "cerrado", inicio: "2026-12-02T13:00:00.000Z", kmInicial: 1160, kmFinal: 1300, kmFueraDeTurno: 10 };
+  const tercero = { id: "c", estado: "abierto", inicio: "2026-12-03T13:00:00.000Z", kmInicial: 1320, kmFueraDeTurno: 20 };
+  // Sin cambios: nada que guardar.
+  assert.deepEqual(turnosConKmFueraDeTurnoNuevo([tercero, primero, segundo]), []);
+  // Se corrige el km final del primero: cambia el segundo.
+  assert.deepEqual(turnosConKmFueraDeTurnoNuevo([{ ...primero, kmFinal: 1140 }, segundo, tercero]), [{ ...segundo, kmFueraDeTurno: 20 }]);
+  // Se elimina el segundo: el tercero se compara con el primero.
+  assert.deepEqual(turnosConKmFueraDeTurnoNuevo([primero, tercero]), [{ ...tercero, kmFueraDeTurno: 170 }]);
 });
