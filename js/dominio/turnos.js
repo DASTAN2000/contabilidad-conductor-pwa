@@ -224,3 +224,23 @@ export function avisoDeTurnoAbierto(turno, carreras, ahora) {
   if (horas <= HORAS_PARA_AVISO_DE_TURNO_ABIERTO) return null;
   return { ultimaActividad, finSugerido: ultimaCarrera?.registradaEn ?? null };
 }
+
+/**
+ * HU-03: solo los campos que el conductor cambió al corregir un turno. Un
+ * campo de instante sin cambios conserva su valor exacto (con segundos), por
+ * eso quien llama pasa el instante original cuando la fecha y la hora que se
+ * muestran no cambiaron. Si el objeto queda vacío, no hay nada que guardar.
+ * @param {object} turno
+ * @param {{ inicio: string, fin: string, kmInicial: number, kmFinal: number }} propuesto
+ * @returns {object}
+ */
+export function cambiosDelTurno(turno, propuesto) {
+  const cambios = {};
+  for (const campo of ["inicio", "fin"]) {
+    if (Date.parse(propuesto[campo]) !== Date.parse(turno[campo])) cambios[campo] = propuesto[campo];
+  }
+  for (const campo of ["kmInicial", "kmFinal"]) {
+    if (propuesto[campo] !== turno[campo]) cambios[campo] = propuesto[campo];
+  }
+  return cambios;
+}

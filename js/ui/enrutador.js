@@ -1,7 +1,7 @@
 // Enrutador de Cuadre: muestra la pantalla que corresponde al hash de la URL.
 // Los textos se insertan siempre con textContent (ADR-005).
 
-import { RUTAS, resolverRuta } from "./rutas.js";
+import { RUTAS, debeEmpezarEnInicio, resolverRuta } from "./rutas.js";
 import { pantallas, pantallaNoEncontrada } from "./pantallas.js";
 
 /**
@@ -10,6 +10,11 @@ import { pantallas, pantallaNoEncontrada } from "./pantallas.js";
  */
 export function iniciarEnrutador({ contenedor, navegacion }) {
   construirNavegacion(navegacion);
+  const tipoDeNavegacion = performance.getEntriesByType?.("navigation")[0]?.type;
+  if (debeEmpezarEnInicio(location.hash, tipoDeNavegacion)) {
+    // Sin crear otra entrada en el historial.
+    history.replaceState(null, "", `${location.pathname}${location.search}`);
+  }
   let control = null;
   const mostrar = () => {
     // La pantalla anterior suelta sus temporizadores y su modo de registro.

@@ -6,7 +6,7 @@
 import { fechaNegocio, formatoDuracion, formatoFecha, formatoHora, horaLocal, instanteDesdeFechaYHora } from "../dominio/fechas.js";
 import { formatoCOP, soloDigitos } from "../dominio/monto.js";
 import { resumenDelTurno } from "../dominio/resumen.js";
-import { ESTADOS_TURNO, formatoKm, interpretarKm, requiereVerificacionDeKm } from "../dominio/turnos.js";
+import { ESTADOS_TURNO, cambiosDelTurno, formatoKm, interpretarKm, requiereVerificacionDeKm } from "../dominio/turnos.js";
 import { campoDeLectura, cifra } from "./campos.js";
 import { el, reemplazar } from "./dom.js";
 import { crearEntradaDeHistorial } from "./historial.js";
@@ -142,6 +142,13 @@ export const pantallaTurnos = {
       return { bloque, campoFecha, campoHora };
     }
 
+    /** Instante de un campo de fecha y hora; sin cambios, conserva el original con sus segundos. */
+    function instanteDelCampo({ campoFecha, campoHora }, original) {
+      const mostrado = fechaYHora(original);
+      if (campoFecha.value === mostrado.fecha && campoHora.value === mostrado.hora) return original;
+      return instanteDesdeFechaYHora(campoFecha.value, campoHora.value);
+    }
+
     function pintarCorreccion(turno) {
       entrada.abrir();
       confirmacion.hidden = true;
@@ -236,8 +243,8 @@ export const pantallaTurnos = {
         let instanteInicio;
         let instanteFin;
         try {
-          instanteInicio = instanteDesdeFechaYHora(inicio.campoFecha.value, inicio.campoHora.value);
-          instanteFin = instanteDesdeFechaYHora(fin.campoFecha.value, fin.campoHora.value);
+          instanteInicio = instanteDelCampo(inicio, turno.inicio);
+          instanteFin = instanteDelCampo(fin, turno.fin);
         } catch {
           avisar("Escribe la fecha y la hora de inicio y de fin.");
           return;
@@ -253,6 +260,15 @@ export const pantallaTurnos = {
           parqueadero: Number(soloDigitos(parqueadero.campo.value) || "0"),
         };
 
+        // Si no cambió nada, no se guarda ni se dice "corregido".
+        const cambios = cambiosDelTurno(turno, { inicio: instanteInicio, fin: instanteFin, kmInicial: kmI.km, kmFinal: kmF.km });
+        const apartadosCambiaron =
+          apartados.mantenimiento !== cifras.apartados.mantenimiento || apartados.parqueadero !== cifras.apartados.parqueadero;
+        if (Object.keys(cambios).length === 0 && !apartadosCambiaron) {
+          avisar("No cambiaste nada: el turno queda como estaba.");
+          return;
+        }
+
         // RN-32: un km recorrido alto se confirma, igual que al cerrar.
         if (requiereVerificacionDeKm(kmI.km, kmF.km) && estado.kmPorConfirmar !== kmF.km) {
           estado.kmPorConfirmar = kmF.km;
@@ -263,7 +279,6 @@ export const pantallaTurnos = {
           return;
         }
 
-        const cambios = { inicio: instanteInicio, fin: instanteFin, kmInicial: kmI.km, kmFinal: kmF.km };
         ejecutar(async (repositorio) => {
           const corregido = await repositorio.corregirTurnoCerrado(turno.id, cambios, apartados);
           if (!(await cargar())) return;

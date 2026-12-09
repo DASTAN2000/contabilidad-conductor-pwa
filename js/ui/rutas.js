@@ -24,3 +24,18 @@ export function resolverRuta(hash) {
   const normalizado = texto.length > 2 && texto.endsWith("/") ? texto.slice(0, -1) : texto;
   return RUTAS.find((ruta) => ruta.hash === normalizado) ?? null;
 }
+
+/**
+ * Pantalla con la que arranca la aplicación. Al abrirla de nuevo (pestaña
+ * nueva, dirección pegada, ícono instalado) siempre empieza en Inicio, aunque
+ * la dirección traiga otra ruta: Chrome puede autocompletar la dirección con
+ * una visitada antes, como "#/datos" (hallazgo de la prueba en Android). Al
+ * recargar o al volver con Atrás se respeta la ruta de la dirección.
+ * @param {string} hash location.hash
+ * @param {string|undefined} tipoDeNavegacion "navigate", "reload", "back_forward" o "prerender".
+ * @returns {boolean} true si hay que cambiar la dirección a Inicio.
+ */
+export function debeEmpezarEnInicio(hash, tipoDeNavegacion) {
+  if (tipoDeNavegacion === "reload" || tipoDeNavegacion === "back_forward") return false;
+  return resolverRuta(hash) !== RUTA_INICIO;
+}

@@ -15,6 +15,7 @@ import {
   formatoKm,
   requiereVerificacionDeKm,
   avisoDeTurnoAbierto,
+  cambiosDelTurno,
 } from "../../js/dominio/turnos.js";
 
 // Datos ficticios.
@@ -166,4 +167,15 @@ test("avisoDeTurnoAbierto avisa tras más de 5 horas sin carreras y nunca cierra
   });
   assert.equal(avisoDeTurnoAbierto(null, carreras, "2026-12-09T12:00:00.000Z"), null);
   assert.equal(avisoDeTurnoAbierto({ ...turno, estado: "cerrado" }, carreras, "2026-12-10T12:00:00.000Z"), null);
+});
+
+test("cambiosDelTurno devuelve solo lo que cambió (HU-03)", () => {
+  const turno = { inicio: "2026-12-07T13:00:00.000Z", fin: "2026-12-07T23:00:00.000Z", kmInicial: 45000, kmFinal: 45150 };
+  assert.deepEqual(cambiosDelTurno(turno, { ...turno }), {});
+  // El mismo instante escrito de otra forma no es un cambio.
+  assert.deepEqual(cambiosDelTurno(turno, { ...turno, inicio: "2026-12-07T08:00:00-05:00" }), {});
+  assert.deepEqual(cambiosDelTurno(turno, { ...turno, kmFinal: 45200, fin: "2026-12-07T23:30:00.000Z" }), {
+    fin: "2026-12-07T23:30:00.000Z",
+    kmFinal: 45200,
+  });
 });
