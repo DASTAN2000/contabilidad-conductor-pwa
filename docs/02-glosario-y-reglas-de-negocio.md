@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | Proyecto | Cuadre: app de contabilidad para conductor de plataformas de transporte |
-| Versión | 0.4 |
-| Fecha | 2026-12-08 |
+| Versión | 0.5 |
+| Fecha | 2026-12-09 |
 | Autor | Sergio Alexander Sepúlveda Alvarado |
 | Estado | Aprobada |
 | Documento base | [01 — Visión y alcance](01-vision-y-alcance.md) v0.4 |
@@ -17,6 +17,7 @@
 | 0.2 | 2026-11-21 | Decisiones D-01, D-03 y D-04 tomadas. El fondo del carro se liquida cada mes (S-10) |
 | 0.3 | 2026-11-24 | Ronda 3 de entrevista: el parqueadero pasa a ser apartado (D-02); el fondo del carro se acumula (S-10 era falso); S-09 confirmado; la utilidad del turno descuenta los apartados; ejemplo recalculado |
 | 0.4 | 2026-12-08 | Nombre del producto: Cuadre. Sin cambios en el glosario ni en las reglas |
+| 0.5 | 2026-12-09 | Reglas nuevas tras la prueba en Android: RN-32 (km recorrido alto) y RN-33 (turno abierto olvidado) |
 
 ---
 
@@ -95,6 +96,8 @@ Cada regla indica la funcionalidad del documento 01 que la usa.
 | RN-03 | Un turno pertenece a la fecha y a la semana de liquidación de su hora de **inicio**, aunque termine al día siguiente | F-01, F-09 |
 | RN-04 | El km inicial se sugiere con el km final del turno anterior y es editable. Si el conductor escribe un valor mayor, la diferencia se registra como km fuera de turno y no cuenta como trabajo | F-01 |
 | RN-05 | Solo puede haber un turno abierto a la vez. Una carrera solo se registra dentro de un turno abierto o se asigna a un turno existente al editarla | F-01, F-02 |
+| RN-32 | Si el km recorrido de un turno supera 1.000 km, el sistema pide confirmarlo antes de guardar, como con el límite de verificación de los montos (RN-09). No lo bloquea | F-01 |
+| RN-33 | Si hay un turno abierto y la última carrera se registró hace más de 5 horas (o el turno empezó hace más de 5 horas y no tiene carreras), al abrir el sistema se avisa que el turno sigue abierto y se ofrece cerrarlo, con la hora de la última carrera como hora de fin sugerida (si no tiene carreras, la hora actual, porque el fin debe ser posterior al inicio según RN-01). El sistema nunca cierra un turno por su cuenta | F-01 |
 
 ### 3.2 Carreras
 
@@ -216,3 +219,4 @@ Ninguna pendiente.
 |---|---|---|---|
 | Cliente | Conductor | 2026-11-23 | Reglas validadas en las rondas de entrevista 1 a 3 |
 | Desarrollador | Sergio Alexander Sepúlveda Alvarado | 2026-11-21 | Revisión del documento |
+| Desarrollador | Sergio Alexander Sepúlveda Alvarado | 2026-12-09 | RN-32 y RN-33, pedidas tras la prueba en Android |
