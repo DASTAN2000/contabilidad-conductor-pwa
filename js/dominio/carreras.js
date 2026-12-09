@@ -2,7 +2,7 @@
 // RN-10, RN-11, RN-15). Funciones puras (ADR-001). Trabajan con los campos
 // del almacén "carreras" del documento 04.
 
-import { esEnteroEnRango, formatoCOP, MAXIMO_DIGITOS } from "./monto.js";
+import { esEnteroEnRango, formatoCOP, MONTO_MAXIMO } from "./monto.js";
 import { esInstanteValido } from "./fechas.js";
 import { ESTADOS_TURNO } from "./turnos.js";
 
@@ -19,8 +19,6 @@ export const PORCENTAJE_COMISION_POR_DEFECTO = 20;
 
 /** RN-07: selección de la primera carrera (documento 04, configuración). */
 export const SELECCION_POR_DEFECTO = Object.freeze({ plataforma: "uber", medioDePago: "tarjeta" });
-
-const MONTO_MAXIMO = 10 ** MAXIMO_DIGITOS - 1;
 
 /**
  * RN-07: plataforma y medio de pago preseleccionados con los de la última
