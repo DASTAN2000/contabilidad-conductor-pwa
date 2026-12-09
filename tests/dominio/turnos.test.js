@@ -13,6 +13,8 @@ import {
   turnosConKmFueraDeTurnoNuevo,
   interpretarKm,
   formatoKm,
+  requiereVerificacionDeKm,
+  avisoDeTurnoAbierto,
 } from "../../js/dominio/turnos.js";
 
 // Datos ficticios.
@@ -136,4 +138,32 @@ test("interpretarKm acepta dígitos con punto de miles, incluido 0 (RNF-11)", ()
 test("los mensajes muestran el km con punto de miles (RNF-06)", () => {
   const turno = { estado: "cerrado", inicio: "2026-12-07T13:00:00.000Z", fin: "2026-12-07T23:00:00.000Z", kmInicial: 1000, kmFinal: 900 };
   assert.deepEqual(erroresDeTurno(turno), ["El km final no puede ser menor que el km inicial (1.000 km)."]);
+});
+
+test("requiereVerificacionDeKm pide confirmar más de 1.000 km recorridos (RN-32)", () => {
+  assert.equal(requiereVerificacionDeKm(45000, 46000), false);
+  assert.equal(requiereVerificacionDeKm(45000, 46001), true);
+  // Error típico: un dígito de más en el km final.
+  assert.equal(requiereVerificacionDeKm(45320, 453500), true);
+});
+
+test("avisoDeTurnoAbierto avisa tras más de 5 horas sin carreras y nunca cierra (RN-33)", () => {
+  const turno = { id: "t-1", estado: "abierto", inicio: "2026-12-08T11:00:00.000Z" };
+  const carreras = [
+    { turnoId: "t-1", registradaEn: "2026-12-08T20:00:00.000Z" },
+    { turnoId: "t-1", registradaEn: "2026-12-08T23:10:00.000Z" },
+    { turnoId: "t-otro", registradaEn: "2026-12-09T10:00:00.000Z" },
+  ];
+  assert.equal(avisoDeTurnoAbierto(turno, carreras, "2026-12-09T04:10:00.000Z"), null);
+  assert.deepEqual(avisoDeTurnoAbierto(turno, carreras, "2026-12-09T04:11:00.000Z"), {
+    ultimaActividad: "2026-12-08T23:10:00.000Z",
+    finSugerido: "2026-12-08T23:10:00.000Z",
+  });
+  // Sin carreras se cuenta desde el inicio y no hay fin sugerido (RN-01).
+  assert.deepEqual(avisoDeTurnoAbierto(turno, [], "2026-12-08T17:00:00.000Z"), {
+    ultimaActividad: "2026-12-08T11:00:00.000Z",
+    finSugerido: null,
+  });
+  assert.equal(avisoDeTurnoAbierto(null, carreras, "2026-12-09T12:00:00.000Z"), null);
+  assert.equal(avisoDeTurnoAbierto({ ...turno, estado: "cerrado" }, carreras, "2026-12-10T12:00:00.000Z"), null);
 });

@@ -19,3 +19,13 @@ export function el(etiqueta, { clase, texto, atributos } = {}, ...hijos) {
   }
   return elemento;
 }
+
+/**
+ * Reemplaza el contenido de un elemento. A diferencia de replaceChildren,
+ * descarta null y false, así un hijo opcional no aparece como texto "null".
+ * @param {HTMLElement} contenedor
+ * @param {...(Node|string|null|false|undefined)} hijos
+ */
+export function reemplazar(contenedor, ...hijos) {
+  contenedor.replaceChildren(...hijos.filter((hijo) => hijo !== null && hijo !== false && hijo !== undefined));
+}

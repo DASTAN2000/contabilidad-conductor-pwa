@@ -18,6 +18,7 @@
   --filete: #c9d1cd;        /* Separadores y bordes en reposo */
   --cuenta: #0b6b4e;        /* Acción principal y dinero por recibir: 6,5:1 sobre blanco */
   --cuenta-texto: #ffffff;
+  --cuenta-presionado: #08523c; /* Botón principal mientras se toca */
   --seleccion: #dcefe6;     /* Opción elegida */
   --deuda: #a8321e;         /* Dinero por pagar y errores: 6,7:1 sobre blanco */
   --deuda-fondo: #fbeae6;
@@ -48,6 +49,11 @@
 }
 
 * { box-sizing: border-box; }
+
+/* Chrome para Android pinta un rectángulo de color al tocar; cada botón ya
+   muestra su propio estado presionado. */
+button,
+a { -webkit-tap-highlight-color: transparent; }
 
 html { -webkit-text-size-adjust: 100%; }
 
@@ -171,7 +177,12 @@ input:focus-visible {
   color: var(--cuenta-texto);
 }
 
-.boton-principal:active { filter: brightness(0.9); }
+/* Sin filter: en Chrome para Android crea una capa aparte que podía verse
+   desplazada, como un botón duplicado detrás (hallazgo de la prueba). */
+.boton-principal:active {
+  border-color: var(--cuenta-presionado);
+  background: var(--cuenta-presionado);
+}
 
 .boton-secundario { background: transparent; }
 
@@ -270,6 +281,30 @@ input:focus-visible {
   background: var(--exito-fondo);
   font-weight: 600;
 }
+
+.confirmacion-texto { margin: 0; }
+
+/* "Deshacer" (HU-04, criterio 9): dentro de la confirmación, a la derecha */
+.confirmacion:has(.boton-deshacer) {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+}
+.boton-deshacer { flex: none; }
+
+/* Aviso de turno abierto olvidado (RN-33) */
+.aviso-turno {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  padding: var(--e3);
+  border: 2px solid var(--tinta);
+  border-radius: var(--radio-campo);
+  background: var(--superficie);
+  font-weight: 600;
+}
+.aviso-turno p { margin: 0; }
+.aviso-turno .acciones { grid-template-columns: 1fr 1fr; }
 
 /* --- Inicio --- */
 

@@ -185,3 +185,42 @@ export function turnosConKmFueraDeTurnoNuevo(turnos) {
   }
   return cambiados;
 }
+
+/** RN-32: km recorrido a partir del cual se pide confirmar el km final. */
+export const KM_RECORRIDO_PARA_VERIFICAR = 1000;
+
+/**
+ * RN-32: un km recorrido mayor que 1.000 km se confirma antes de guardar.
+ * No se bloquea.
+ * @param {number} kmInicial
+ * @param {number} kmFinal
+ */
+export function requiereVerificacionDeKm(kmInicial, kmFinal) {
+  return kmFinal - kmInicial > KM_RECORRIDO_PARA_VERIFICAR;
+}
+
+/** RN-33: horas sin carreras a partir de las cuales se avisa que el turno sigue abierto. */
+export const HORAS_PARA_AVISO_DE_TURNO_ABIERTO = 5;
+
+/**
+ * RN-33: aviso de turno abierto olvidado. Devuelve null si no hace falta
+ * avisar. Si avisa, sugiere como fin la hora de la última carrera; sin
+ * carreras no hay sugerencia (null) y se usa la hora actual (RN-01).
+ * El sistema nunca cierra el turno por su cuenta.
+ * @param {object|null} turno El turno abierto.
+ * @param {Array<{ turnoId: string, registradaEn: string }>} carreras
+ * @param {string|Date} ahora
+ * @returns {{ ultimaActividad: string, finSugerido: string|null } | null}
+ */
+export function avisoDeTurnoAbierto(turno, carreras, ahora) {
+  if (!turno || turno.estado !== ESTADOS_TURNO.abierto) return null;
+  let ultimaCarrera = null;
+  for (const carrera of carreras) {
+    if (carrera.turnoId !== turno.id) continue;
+    if (!ultimaCarrera || Date.parse(carrera.registradaEn) > Date.parse(ultimaCarrera.registradaEn)) ultimaCarrera = carrera;
+  }
+  const ultimaActividad = ultimaCarrera?.registradaEn ?? turno.inicio;
+  const horas = duracionHoras(ultimaActividad, ahora);
+  if (horas <= HORAS_PARA_AVISO_DE_TURNO_ABIERTO) return null;
+  return { ultimaActividad, finSugerido: ultimaCarrera?.registradaEn ?? null };
+}

@@ -4,12 +4,13 @@
 
 import { MEDIOS_DE_PAGO, PLATAFORMAS, ordenarCarrerasRecientes, totalesDeCarreras } from "../dominio/carreras.js";
 import { formatoDuracion, formatoHora, horaLocal, instanteDesdeHoraReciente } from "../dominio/fechas.js";
-import { apartadosSugeridos } from "../dominio/gastos.js";
+import { apartadosSugeridos, validarApartadosDelCierre } from "../dominio/gastos.js";
 import { formatoCOP, interpretarMonto, soloDigitos } from "../dominio/monto.js";
 import { resumenDelTurno } from "../dominio/resumen.js";
-import { formatoKm, interpretarKm } from "../dominio/turnos.js";
+import { avisoDeTurnoAbierto, formatoKm, interpretarKm, requiereVerificacionDeKm, validarCierreTurno } from "../dominio/turnos.js";
+import { crearAvisoDeTurnoAbierto, tomarCierreSolicitado } from "./aviso-turno.js";
 import { conectarCampoConMiles } from "./campo-con-miles.js";
-import { el } from "./dom.js";
+import { el, reemplazar } from "./dom.js";
 import { MEDIO_EN_FRASE, crearRegistroDeCarrera } from "./registro-carrera.js";
 import { obtenerRepositorio } from "./repositorio.js";
 import { frase, textoDeCantidad } from "./textos.js";
@@ -108,12 +109,15 @@ export const pantallaTurno = {
         ]);
         datos = { turno, carreras, configuracion };
         if (senal.aborted) return;
-        if (turno) pintarTurno();
+        // RN-33: si Inicio pidió cerrar desde el aviso, se abre el cierre.
+        const solicitud = tomarCierreSolicitado();
+        if (turno && solicitud) pintarCierre({ instanteSugerido: solicitud.instanteSugerido });
+        else if (turno) pintarTurno();
         else pintarSinTurno();
         enfocarCarrera();
       } catch (error) {
         console.error(error);
-        cuerpo.replaceChildren(
+        reemplazar(cuerpo,
           el("p", { clase: "aviso", texto: "No se pudieron leer los datos guardados en este celular. Cierra Cuadre y vuelve a abrirlo." }),
         );
       }
@@ -121,7 +125,7 @@ export const pantallaTurno = {
 
     function pintarSinTurno() {
       titulo.textContent = "Sin turno abierto";
-      cuerpo.replaceChildren(
+      reemplazar(cuerpo,
         el("p", { clase: "subtitulo", texto: "Inicia un turno en Inicio para registrar carreras." }),
         el("a", { clase: "enlace", texto: "Ir a Inicio", atributos: { href: "#/" } }),
       );
@@ -162,9 +166,14 @@ export const pantallaTurno = {
 
       const cerrar = el("button", { clase: "boton boton-principal boton-grande", texto: "Cerrar turno", atributos: { type: "button" } });
       // El cierre se abre dentro del toque para que el teclado numérico salga solo.
-      cerrar.addEventListener("click", pintarCierre);
+      cerrar.addEventListener("click", () => pintarCierre());
 
-      cuerpo.replaceChildren(
+      const aviso = crearAvisoDeTurnoAbierto(turno, avisoDeTurnoAbierto(turno, carreras, new Date()), (instanteSugerido) =>
+        pintarCierre({ instanteSugerido }),
+      );
+
+      reemplazar(cuerpo,
+        aviso,
         el("p", { clase: "subtitulo", texto: `Desde las ${formatoHora(turno.inicio)}, con ${formatoKm(turno.kmInicial)}` }),
         el(
           "dl",
@@ -187,9 +196,15 @@ export const pantallaTurno = {
       );
     }
 
-    // --- Cierre del turno (HU-02) ---
+    // --- Cierre del turno (HU-02), en dos pasos: formulario y revisión ---
 
-    function pintarCierre() {
+    /**
+     * Formulario de cierre. Recibe el borrador cuando se vuelve desde la
+     * revisión con "Corregir" (criterio 7) o la hora de fin sugerida por el
+     * aviso de turno abierto (RN-33).
+     * @param {{ km?: string, gasolina?: string, mantenimiento?: string, parqueadero?: string, hora?: string, instanteSugerido?: string|null }} [borrador]
+     */
+    function pintarCierre(borrador = {}) {
       const { turno, configuracion } = datos;
       titulo.textContent = "Cerrar turno";
       confirmacion.hidden = true;
@@ -200,15 +215,23 @@ export const pantallaTurno = {
       const sugeridos = apartadosSugeridos(configuracion.ultimosApartados);
       const mantenimiento = campoDeLectura({ id: "apartado-mantenimiento", nombre: "Mantenimiento", signo: "$", pequeno: true });
       const parqueadero = campoDeLectura({ id: "apartado-parqueadero", nombre: "Parqueadero", signo: "$", pequeno: true });
-      mantenimiento.formato.poner(sugeridos.mantenimiento);
-      parqueadero.formato.poner(sugeridos.parqueadero);
+      km.formato.poner(borrador.km ?? "");
+      gasolina.formato.poner(borrador.gasolina ?? "");
+      mantenimiento.formato.poner(borrador.mantenimiento ?? sugeridos.mantenimiento);
+      parqueadero.formato.poner(borrador.parqueadero ?? sugeridos.parqueadero);
 
-      // Criterio 1: la hora actual como fin, editable.
-      const horaMostrada = horaLocal(new Date());
-      const campoHora = el("input", { clase: "campo-hora", atributos: { id: "hora-fin", type: "time", value: horaMostrada, required: "" } });
+      // Criterio 1: la hora actual como fin, editable. Con el aviso de turno
+      // abierto (RN-33), la hora de la última carrera.
+      const instanteSugerido = borrador.instanteSugerido ?? null;
+      const horaMostrada = instanteSugerido ? horaLocal(instanteSugerido) : horaLocal(new Date());
+      const campoHora = el("input", {
+        clase: "campo-hora",
+        atributos: { id: "hora-fin", type: "time", value: borrador.hora ?? horaMostrada },
+      });
       const aviso = el("p", { clase: "aviso", atributos: { role: "alert" } });
       const cancelar = el("button", { clase: "boton boton-secundario", texto: "Cancelar", atributos: { type: "button" } });
-      const guardar = el("button", { clase: "boton boton-principal", texto: "Cerrar turno", atributos: { type: "submit" } });
+      const guardar = el("button", { clase: "boton boton-principal", texto: "Revisar cierre", atributos: { type: "submit" } });
+      let kmPorConfirmar = null; // RN-32: km final alto que espera un segundo toque.
 
       const formulario = el(
         "form",
@@ -223,13 +246,20 @@ export const pantallaTurno = {
           el("div", { clase: "apartados-campos" }, mantenimiento.bloque, parqueadero.bloque),
         ),
         el("div", { clase: "campo-en-linea" }, el("label", { texto: "Hora de fin", atributos: { for: "hora-fin" } }), campoHora),
+        el("p", { clase: "nota", texto: "Si la dejas vacía, se usa la hora actual." }),
         aviso,
         el("div", { clase: "acciones" }, cancelar, guardar),
       );
 
-      for (const campo of [km.campo, gasolina.campo, mantenimiento.campo, parqueadero.campo]) {
+      function avisar(texto) {
+        aviso.textContent = texto;
+        guardar.textContent = kmPorConfirmar === null ? "Revisar cierre" : `Sí, el km final es ${formatoKm(kmPorConfirmar)}`;
+      }
+
+      for (const campo of [km.campo, gasolina.campo, mantenimiento.campo, parqueadero.campo, campoHora]) {
         campo.addEventListener("input", () => {
-          aviso.textContent = "";
+          kmPorConfirmar = null;
+          avisar("");
         });
       }
       cancelar.addEventListener("click", () => {
@@ -237,13 +267,12 @@ export const pantallaTurno = {
         seccion.querySelector("h1")?.focus({ preventScroll: true });
       });
 
-      formulario.addEventListener("submit", async (evento) => {
+      formulario.addEventListener("submit", (evento) => {
         evento.preventDefault();
-        if (guardar.disabled) return;
 
         const kmFinal = interpretarKm(km.campo.value);
         if (!kmFinal.valido) {
-          aviso.textContent = kmFinal.error;
+          avisar(kmFinal.error);
           km.campo.focus();
           return;
         }
@@ -252,7 +281,7 @@ export const pantallaTurno = {
         if (soloDigitos(gasolina.campo.value) !== "") {
           const monto = interpretarMonto(gasolina.campo.value);
           if (!monto.valido) {
-            aviso.textContent = `Gasolina: ${monto.error}`;
+            avisar(`Gasolina: ${monto.error}`);
             gasolina.campo.focus();
             return;
           }
@@ -262,34 +291,110 @@ export const pantallaTurno = {
           mantenimiento: Number(soloDigitos(mantenimiento.campo.value) || "0"),
           parqueadero: Number(soloDigitos(parqueadero.campo.value) || "0"),
         };
+
+        // HU-01, criterio 6 (también para el fin): vacía es la hora actual.
         const ahora = new Date();
-        let fin;
+        let finCierre;
         try {
-          fin = campoHora.value === horaMostrada ? ahora.toISOString() : instanteDesdeHoraReciente(campoHora.value, ahora);
+          if (campoHora.value === "") finCierre = ahora.toISOString();
+          else if (campoHora.value === horaMostrada) finCierre = instanteSugerido ?? ahora.toISOString();
+          else finCierre = instanteDesdeHoraReciente(campoHora.value, ahora);
         } catch {
-          aviso.textContent = "Escribe una hora de fin válida.";
+          avisar("Escribe una hora de fin válida o déjala vacía.");
           campoHora.focus();
           return;
         }
 
-        guardar.disabled = true;
-        try {
-          const repositorio = await obtenerRepositorio();
-          // Criterio 2: el repositorio rechaza un km final menor y explica por qué.
-          await repositorio.cerrarTurno(turno.id, { fin, kmFinal: kmFinal.km, gastos, apartados });
-          await pintarResumen(turno.id);
-        } catch (error) {
-          guardar.disabled = false;
-          aviso.textContent = error?.message ?? "No se pudo cerrar el turno. Intenta de nuevo.";
+        // Criterio 2 y RN-01: se valida antes de la revisión.
+        const cierre = validarCierreTurno(turno, { fin: finCierre, kmFinal: kmFinal.km });
+        if (!cierre.valido) {
+          avisar(cierre.error);
+          return;
         }
+        const apartadosValidos = validarApartadosDelCierre(turno, apartados);
+        if (!apartadosValidos.valido) {
+          avisar(apartadosValidos.error);
+          return;
+        }
+
+        // Criterio 8 y RN-32: un km recorrido alto se confirma con un segundo toque.
+        if (requiereVerificacionDeKm(turno.kmInicial, kmFinal.km) && kmPorConfirmar !== kmFinal.km) {
+          kmPorConfirmar = kmFinal.km;
+          avisar(`Serían ${formatoKm(kmFinal.km - turno.kmInicial)} recorridos en este turno. Revisa el km final.`);
+          km.campo.focus({ preventScroll: true });
+          return;
+        }
+
+        pintarRevision({
+          borrador: {
+            km: km.campo.value,
+            gasolina: gasolina.campo.value,
+            mantenimiento: mantenimiento.campo.value,
+            parqueadero: parqueadero.campo.value,
+            hora: campoHora.value,
+            instanteSugerido,
+          },
+          turnoCerrado: cierre.turno,
+          gastos,
+          apartados,
+        });
       });
 
-      cuerpo.replaceChildren(
+      reemplazar(cuerpo,
         el("p", { clase: "subtitulo", texto: `Desde las ${formatoHora(turno.inicio)}, ${textoDeCantidad(datos.carreras.length)}` }),
         formulario,
       );
       window.scrollTo(0, 0);
       km.campo.focus({ preventScroll: true });
+    }
+
+    /**
+     * Criterio 7: revisión antes de cerrar. Nada se guarda hasta "Confirmar cierre".
+     * El cálculo es el mismo del resumen final (RN-22), sobre datos todavía sin guardar.
+     */
+    function pintarRevision({ borrador, turnoCerrado, gastos, apartados }) {
+      titulo.textContent = "Revisa el cierre";
+      const gastosDelBorrador = gastos.map((gasto) => ({ ...gasto, turnoId: turnoCerrado.id }));
+      const apartadosDelBorrador = Object.entries(apartados).map(([categoria, monto]) => ({ turnoId: turnoCerrado.id, categoria, monto }));
+      const resumen = resumenDelTurno(turnoCerrado, { carreras: datos.carreras, gastos: gastosDelBorrador, apartados: apartadosDelBorrador });
+
+      const corregir = el("button", { clase: "boton boton-secundario", texto: "Corregir", atributos: { type: "button" } });
+      const confirmar = el("button", { clase: "boton boton-principal", texto: "Confirmar cierre", atributos: { type: "button" } });
+      const aviso = el("p", { clase: "aviso", atributos: { role: "alert" } });
+
+      corregir.addEventListener("click", () => pintarCierre(borrador));
+      confirmar.addEventListener("click", async () => {
+        if (confirmar.disabled) return;
+        confirmar.disabled = true;
+        corregir.disabled = true;
+        try {
+          const repositorio = await obtenerRepositorio();
+          await repositorio.cerrarTurno(turnoCerrado.id, { fin: turnoCerrado.fin, kmFinal: turnoCerrado.kmFinal, gastos, apartados });
+          await pintarResumen(turnoCerrado.id);
+        } catch (error) {
+          confirmar.disabled = false;
+          corregir.disabled = false;
+          aviso.textContent = error?.message ?? "No se pudo cerrar el turno. Intenta de nuevo.";
+        }
+      });
+
+      reemplazar(cuerpo,
+        el("p", { clase: "subtitulo", texto: frase(`De ${formatoHora(turnoCerrado.inicio)} a ${formatoHora(turnoCerrado.fin)}`) }),
+        el("p", { clase: "nota", texto: "Todavía no se ha guardado. Revisa las cifras y confirma." }),
+        el(
+          "dl",
+          { clase: "cifras" },
+          cifra("Km recorridos", formatoKm(resumen.km)),
+          cifra("Horas", formatoDuracion(resumen.horas)),
+          cifra("Gasolina", formatoCOP(resumen.gastosOperativos)),
+          cifra("Apartados", formatoCOP(resumen.apartados.total)),
+          cifra("Utilidad del turno", formatoCOP(resumen.utilidad), resumen.utilidad < 0 ? "cifra-destacada cifra-negativa" : "cifra-destacada"),
+        ),
+        aviso,
+        el("div", { clase: "acciones" }, corregir, confirmar),
+      );
+      window.scrollTo(0, 0);
+      titulo.focus({ preventScroll: true });
     }
 
     // Criterio 5: resumen del turno cerrado.
@@ -305,7 +410,7 @@ export const pantallaTurno = {
       const resumen = resumenDelTurno(turno, { carreras, gastos, apartados });
 
       titulo.textContent = "Turno cerrado";
-      cuerpo.replaceChildren(
+      reemplazar(cuerpo,
         el("p", {
           clase: "subtitulo",
           texto: frase(`De ${formatoHora(turno.inicio)} a ${formatoHora(turno.fin)}`),

@@ -5,9 +5,10 @@
 import { PLATAFORMAS, saldoEstimado, textoDeSaldo, totalesDeCarreras } from "../dominio/carreras.js";
 import { formatoHora, horaLocal, instanteDesdeHoraReciente } from "../dominio/fechas.js";
 import { formatoCOP } from "../dominio/monto.js";
-import { formatoKm, interpretarKm, kmInicialSugerido, ultimoTurnoCerrado } from "../dominio/turnos.js";
+import { avisoDeTurnoAbierto, formatoKm, interpretarKm, kmInicialSugerido, ultimoTurnoCerrado } from "../dominio/turnos.js";
+import { crearAvisoDeTurnoAbierto, solicitarCierre } from "./aviso-turno.js";
 import { conectarCampoConMiles } from "./campo-con-miles.js";
-import { el } from "./dom.js";
+import { el, reemplazar } from "./dom.js";
 import { MEDIO_EN_FRASE, crearRegistroDeCarrera } from "./registro-carrera.js";
 import { obtenerRepositorio } from "./repositorio.js";
 import { frase, textoDeCantidad } from "./textos.js";
@@ -19,7 +20,8 @@ export const pantallaInicio = {
   crear({ senal }) {
     const titulo = el("h1", { texto: "Inicio" });
     const cuerpo = el("div", { clase: "inicio-cuerpo" }, el("p", { clase: "nota", texto: "Cargando…" }));
-    const confirmacion = el("p", { clase: "confirmacion", atributos: { role: "status", "aria-live": "polite" } });
+    const textoConfirmacion = el("p", { clase: "confirmacion-texto" });
+    const confirmacion = el("div", { clase: "confirmacion", atributos: { role: "status", "aria-live": "polite" } }, textoConfirmacion);
     confirmacion.hidden = true;
     const saldos = el("section", { clase: "saldos", atributos: { "aria-labelledby": "titulo-saldos" } });
     const seccion = el("section", { clase: "pantalla inicio" }, titulo, confirmacion, cuerpo, saldos);
@@ -32,10 +34,8 @@ export const pantallaInicio = {
       alGuardar(carrera) {
         cargar().then(() => {
           const saldo = textoDeSaldo(carrera.plataforma, saldoEstimado(datos.carreras, carrera.plataforma));
-          confirmar(
-            `Carrera guardada: ${formatoCOP(carrera.montoAnotado)} en ${PLATAFORMAS[carrera.plataforma]} ` +
-              `${MEDIO_EN_FRASE[carrera.medioDePago]}. ${saldo}.`,
-          );
+          // HU-04, criterio 9: "Deshacer" mientras se muestra la confirmación.
+          confirmar(`Carrera guardada: ${detalleDeCarrera(carrera)}. ${saldo}.`, { deshacer: () => deshacer(carrera) });
           seccion.querySelector("[data-accion='registrar']")?.focus({ preventScroll: true });
         });
       },
@@ -45,13 +45,45 @@ export const pantallaInicio = {
     });
     seccion.append(registro.elemento);
 
-    function confirmar(texto) {
-      confirmacion.textContent = texto;
+    function detalleDeCarrera(carrera) {
+      return `${formatoCOP(carrera.montoAnotado)} en ${PLATAFORMAS[carrera.plataforma]} ${MEDIO_EN_FRASE[carrera.medioDePago]}`;
+    }
+
+    /**
+     * Muestra una confirmación breve. Con "deshacer", agrega el botón, que
+     * desaparece junto con la confirmación.
+     */
+    function confirmar(texto, { deshacer: alDeshacer } = {}) {
+      textoConfirmacion.textContent = texto;
+      confirmacion.querySelector(".boton-deshacer")?.remove();
+      if (alDeshacer) {
+        const boton = el("button", { clase: "boton boton-secundario boton-deshacer", texto: "Deshacer", atributos: { type: "button" } });
+        boton.addEventListener("click", () => {
+          boton.disabled = true;
+          alDeshacer();
+        });
+        confirmacion.append(boton);
+      }
       confirmacion.hidden = false;
       clearTimeout(temporizador);
       temporizador = setTimeout(() => {
         confirmacion.hidden = true;
+        confirmacion.querySelector(".boton-deshacer")?.remove();
       }, SEGUNDOS_CONFIRMACION * 1000);
+    }
+
+    // HU-04, criterio 9: deshacer elimina la carrera recién guardada sin
+    // pedir otra confirmación; el saldo se recalcula al volver a cargar.
+    async function deshacer(carrera) {
+      try {
+        const repositorio = await obtenerRepositorio();
+        await repositorio.eliminarCarrera(carrera.id);
+        await cargar();
+        confirmar(`Carrera deshecha: ${detalleDeCarrera(carrera)}.`);
+      } catch (error) {
+        confirmar(error?.message ?? "No se pudo deshacer la carrera.");
+      }
+      seccion.querySelector("[data-accion='registrar']")?.focus({ preventScroll: true });
     }
 
     async function cargar() {
@@ -69,7 +101,7 @@ export const pantallaInicio = {
       } catch (error) {
         console.error(error);
         titulo.textContent = "Inicio";
-        cuerpo.replaceChildren(
+        reemplazar(cuerpo,
           el("p", { clase: "aviso", texto: "No se pudieron leer los datos guardados en este celular. Cierra Cuadre y vuelve a abrirlo." }),
         );
       }
@@ -88,7 +120,7 @@ export const pantallaInicio = {
         const clase = saldo > 0 ? "saldo saldo-a-recibir" : saldo < 0 ? "saldo saldo-a-pagar" : "saldo";
         return el("li", { clase, texto: textoDeSaldo(plataforma, saldo) });
       });
-      saldos.replaceChildren(
+      reemplazar(saldos,
         el("h2", { texto: "Saldo estimado", atributos: { id: "titulo-saldos" } }),
         el("ul", { clase: "lista-saldos" }, ...items),
         el("p", { clase: "nota", texto: "Calculado con la comisión estimada. El saldo real puede variar." }),
@@ -115,7 +147,14 @@ export const pantallaInicio = {
         });
       });
 
-      cuerpo.replaceChildren(
+      // RN-33: aviso si el turno parece olvidado. Nunca se cierra solo.
+      const aviso = crearAvisoDeTurnoAbierto(turno, avisoDeTurnoAbierto(turno, datos.carreras, new Date()), (instanteSugerido) => {
+        solicitarCierre(instanteSugerido);
+        location.hash = "#/turno";
+      });
+
+      reemplazar(cuerpo,
+        aviso,
         el("p", { clase: "subtitulo", texto: `Desde las ${formatoHora(turno.inicio)}, con ${formatoKm(turno.kmInicial)}` }),
         registrar,
         el(
@@ -150,7 +189,7 @@ export const pantallaInicio = {
         },
       });
       const horaMostrada = horaLocal(new Date());
-      const campoHora = el("input", { clase: "campo-hora", atributos: { id: "hora-inicio", type: "time", value: horaMostrada, required: "" } });
+      const campoHora = el("input", { clase: "campo-hora", atributos: { id: "hora-inicio", type: "time", value: horaMostrada } });
       const aviso = el("p", { clase: "aviso", atributos: { id: "aviso-turno", role: "alert" } });
       const iniciar = el("button", { clase: "boton boton-principal boton-grande", texto: "Iniciar turno", atributos: { type: "submit" } });
 
@@ -174,6 +213,7 @@ export const pantallaInicio = {
           atributos: { id: "ayuda-km" },
         }),
         el("div", { clase: "campo-en-linea" }, el("label", { texto: "Hora de inicio", atributos: { for: "hora-inicio" } }), campoHora),
+        el("p", { clase: "nota", texto: "Si la dejas vacía, se usa la hora actual." }),
         aviso,
         iniciar,
       );
@@ -191,7 +231,9 @@ export const pantallaInicio = {
         let inicio;
         try {
           // Criterio 1: la hora actual; criterio 5: la hora corregida.
-          inicio = campoHora.value === horaMostrada ? ahora.toISOString() : instanteDesdeHoraReciente(campoHora.value, ahora);
+          // Criterio 6: si la hora queda vacía, se usa la hora actual.
+          const usarAhora = campoHora.value === "" || campoHora.value === horaMostrada;
+          inicio = usarAhora ? ahora.toISOString() : instanteDesdeHoraReciente(campoHora.value, ahora);
         } catch {
           aviso.textContent = "Escribe una hora de inicio válida.";
           campoHora.focus();
@@ -221,7 +263,7 @@ export const pantallaInicio = {
         }
       });
 
-      cuerpo.replaceChildren(formulario);
+      reemplazar(cuerpo, formulario);
     }
 
     cargar();

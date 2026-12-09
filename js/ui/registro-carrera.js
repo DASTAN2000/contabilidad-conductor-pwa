@@ -14,6 +14,15 @@ export const MEDIO_EN_FRASE = Object.freeze({ tarjeta: "con tarjeta", efectivo: 
 
 const CLASE_REGISTRANDO = "registrando";
 
+/** HU-04, criterio 10: vibración corta al guardar, si el celular lo permite. */
+function vibrar() {
+  try {
+    navigator.vibrate?.(40);
+  } catch {
+    // Sin vibración la carrera se guarda igual.
+  }
+}
+
 function grupoDeOpciones(leyenda, grupo, opciones) {
   const botones = Object.entries(opciones).map(([valor, nombre]) =>
     el("button", { clase: "opcion", texto: nombre, atributos: { type: "button", "data-valor": valor, "aria-pressed": "false" } }),
@@ -180,6 +189,7 @@ export function crearRegistroDeCarrera({ alGuardar, alCerrar }) {
           registradaEn: new Date().toISOString(),
         });
         salir();
+        vibrar();
         alGuardar(carrera, "registrada");
       }
     });
