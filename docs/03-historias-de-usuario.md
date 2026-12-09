@@ -3,11 +3,11 @@
 | Campo | Valor |
 |---|---|
 | Proyecto | Cuadre: app de contabilidad para conductor de plataformas de transporte |
-| Versión | 0.3 |
-| Fecha | 2026-12-08 |
+| Versión | 0.4 |
+| Fecha | 2026-12-09 |
 | Autor | Sergio Alexander Sepúlveda Alvarado |
 | Estado | Aprobada por el desarrollador |
-| Documentos base | [01 — Visión y alcance](01-vision-y-alcance.md) v0.4 · [02 — Glosario y reglas de negocio](02-glosario-y-reglas-de-negocio.md) v0.4 |
+| Documentos base | [01 — Visión y alcance](01-vision-y-alcance.md) v0.4 · [02 — Glosario y reglas de negocio](02-glosario-y-reglas-de-negocio.md) v0.5 |
 
 ## Historial de versiones
 
@@ -16,6 +16,7 @@
 | 0.1 | 2026-11-21 | Primer borrador |
 | 0.2 | 2026-11-24 | Ajustes por la ronda 3: el parqueadero es apartado, fondo del carro acumulado, tema claro (RNF-19). Referencia de objetivos táctiles verificada |
 | 0.3 | 2026-12-08 | Nombre del producto: Cuadre. Resultado del incremento 0 (prueba de concepto): OBJ-01 cumplido |
+| 0.4 | 2026-12-09 | Criterios nuevos tras la prueba en Android: HU-01 criterio 6; HU-02 criterios 7 a 9 (cierre en dos pasos, RN-32 y RN-33); HU-04 criterios 9 y 10 (deshacer y vibración) |
 
 ---
 
@@ -51,6 +52,7 @@ El único rol de la v1 es el **conductor**.
 | 3 | **Dado** que escribo un km inicial mayor que el km final del turno anterior, **cuando** guardo, **entonces** la diferencia queda registrada como *km fuera de turno* |
 | 4 | **Dado** que ya hay un turno abierto, **cuando** intento iniciar otro, **entonces** el sistema no lo permite y me ofrece ir al turno abierto |
 | 5 | **Dado** que olvidé iniciar el turno a tiempo, **cuando** lo inicio, **entonces** puedo corregir la hora de inicio |
+| 6 | **Dado** que dejo vacía la hora de inicio, **cuando** inicio el turno, **entonces** el sistema usa la hora actual en vez de mostrar un error |
 
 Trazabilidad: F-01 · RN-01, RN-03, RN-04, RN-05
 
@@ -66,8 +68,11 @@ Trazabilidad: F-01 · RN-01, RN-03, RN-04, RN-05
 | 4 | **Dado** que estoy cerrando el turno, **cuando** llego a los apartados, **entonces** aparecen sugeridos los últimos valores de mantenimiento y de parqueadero, y puedo cambiarlos o dejarlos en 0 |
 | 5 | **Dado** que terminé el cierre, **cuando** guardo, **entonces** veo un resumen del turno: carreras, total trabajado, ingreso neto, gastos, utilidad, horas y km |
 | 6 | **Dado** un conductor que ya conoce el sistema, **cuando** cierra un turno con km final, la gasolina y los apartados sugeridos, **entonces** lo completa en 30 segundos o menos (OBJ-02) |
+| 7 | **Dado** que llené el cierre, **cuando** toco "Revisar cierre", **entonces** veo una revisión con km recorridos, horas, gasolina, apartados y utilidad, y el turno solo se cierra cuando toco "Confirmar cierre"; con "Corregir" vuelvo al formulario con lo que había escrito |
+| 8 | **Dado** que el km recorrido supera 1.000 km, **cuando** intento cerrar, **entonces** el sistema me pide confirmar el km final (RN-32) |
+| 9 | **Dado** un turno abierto cuya última carrera fue hace más de 5 horas, **cuando** abro el sistema, **entonces** veo un aviso para cerrarlo con la hora de la última carrera como hora de fin sugerida, y el turno no se cierra solo (RN-33) |
 
-Trazabilidad: F-01, F-03, F-04, F-11 · RN-01, RN-02, RN-20, RN-22
+Trazabilidad: F-01, F-03, F-04, F-11 · RN-01, RN-02, RN-20, RN-22, RN-32, RN-33
 
 #### HU-03 Corregir o eliminar un turno · M
 
@@ -97,8 +102,10 @@ Trazabilidad: F-01 · RN-29
 | 6 | **Dado** que escribo 0 o dejo el monto vacío, **cuando** intento guardar, **entonces** el sistema no lo permite |
 | 7 | **Dado** que no hay un turno abierto, **cuando** intento registrar una carrera, **entonces** el sistema me ofrece iniciar un turno |
 | 8 | **Dado** un conductor que ya conoce el sistema, **cuando** registra una carrera sin cambiar plataforma ni medio, **entonces** lo completa en 10 segundos o menos (OBJ-01) |
+| 9 | **Dado** que acabo de guardar una carrera, **cuando** toco "Deshacer" mientras se muestra la confirmación, **entonces** la carrera se elimina sin pedir otra confirmación y el saldo vuelve a como estaba |
+| 10 | **Dado** un celular que permite vibrar, **cuando** se guarda una carrera, **entonces** vibra brevemente; si no lo permite, se guarda igual |
 
-Trazabilidad: F-02, F-05, F-06 · RN-05, RN-06, RN-07, RN-08, RN-09, RN-11
+Trazabilidad: F-02, F-05, F-06 · RN-05, RN-06, RN-07, RN-08, RN-09, RN-11, RN-29
 
 #### HU-05 Dictar el monto de una carrera · C
 
@@ -350,7 +357,7 @@ Todas las funcionalidades del alcance tienen al menos una historia.
 | Rol | Nombre | Fecha | Medio |
 |---|---|---|---|
 | Cliente | | | |
-| Desarrollador | Sergio Alexander Sepúlveda Alvarado | 2026-12-08 | Revisión del documento |
+| Desarrollador | Sergio Alexander Sepúlveda Alvarado | 2026-12-09 | Revisión del documento (v0.4) |
 
 ## Referencias
 
