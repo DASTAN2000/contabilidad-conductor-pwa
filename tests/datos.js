@@ -6,6 +6,7 @@ import { ALMACENES, abrirBase, eliminarBase, solicitud, transaccion } from "../j
 import { ErrorDeDatos, abrirRepositorio } from "../js/datos/repositorio.js";
 import { resumenDelTurno } from "../js/dominio/resumen.js";
 import { fondoDelCarro } from "../js/dominio/gastos.js";
+import { armarRespaldo, validarRespaldo } from "../js/dominio/respaldo.js";
 
 const pruebas = [];
 function prueba(nombre, fn) {
@@ -272,6 +273,33 @@ prueba("registrarGasto valida, limpia la nota y alimenta el fondo del carro (RN-
   await repo.actualizarApartado(apartado.id, { monto: apartado.monto + 1000 });
   // 5.000 + 5.000 + 1.000 − 16.000
   afirmar(fondoDelCarro(await repo.listarApartados(), await repo.listarGastos()) === -5000, "fondo del carro negativo");
+});
+
+// --- Respaldo ---
+
+prueba("exportar y restaurar dan los mismos datos; una restauración que falla no cambia nada (HU-15, RNF-09)", async ({ repo }) => {
+  const { turno } = await repo.iniciarTurno({ inicio: INICIO, kmInicial: 1000 });
+  await repo.registrarCarrera({ montoAnotado: 18000, plataforma: "didi", medioDePago: "efectivo", registradaEn: INICIO });
+  await repo.cerrarTurno(turno.id, { fin: FIN, kmFinal: 1100, gastos: [{ categoria: "gasolina", monto: 20000 }], apartados: { mantenimiento: 5000, parqueadero: 0 } });
+  const exportado = await repo.exportarDatos();
+  const respaldo = validarRespaldo(JSON.stringify(armarRespaldo(exportado, FIN)));
+  afirmar(respaldo.valido, respaldo.error);
+
+  // Se cambian los datos y luego se restaura el respaldo.
+  await repo.registrarGasto({ fechaNegocio: "2026-12-07", categoria: "lavado", monto: 15000 });
+  await repo.restaurarDatos(respaldo.datos);
+  const restaurado = await repo.exportarDatos();
+  igual(restaurado.gastos, exportado.gastos, "gastos como en el respaldo");
+  igual(restaurado.carreras, exportado.carreras, "carreras");
+  afirmar(restaurado.configuracion.ultimoRespaldo === FIN, "el respaldo queda registrado");
+
+  // Un registro que IndexedDB rechaza (sin id) hace fallar todo: nada cambia.
+  const malo = { ...respaldo.datos, gastos: [...respaldo.datos.gastos, { monto: 1 }] };
+  await rechaza(repo.restaurarDatos(malo), "registro sin id");
+  igual((await repo.exportarDatos()).gastos, exportado.gastos, "datos intactos");
+
+  await repo.registrarRespaldo(INICIO);
+  afirmar((await repo.leerConfiguracion()).ultimoRespaldo === INICIO, "último respaldo");
 });
 
 // --- Configuración ---

@@ -29,8 +29,15 @@ export class ErrorDeDatos extends Error {
   }
 }
 
-const { turnos: TURNOS, carreras: CARRERAS, gastos: GASTOS, apartados: APARTADOS, configuracion: CONFIGURACION } =
-  ALMACENES;
+const {
+  turnos: TURNOS,
+  carreras: CARRERAS,
+  gastos: GASTOS,
+  apartados: APARTADOS,
+  conciliaciones: CONCILIACIONES,
+  cortes: CORTES,
+  configuracion: CONFIGURACION,
+} = ALMACENES;
 
 /** Campos que se pueden corregir en cada tipo de registro (HU-03, HU-06). */
 const EDITABLES = {
@@ -402,6 +409,40 @@ export async function abrirRepositorio({ nombreBase } = {}) {
 
     listarApartados() {
       return leer([APARTADOS], (tx) => solicitud(tx.objectStore(APARTADOS).getAll()));
+    },
+
+    // --- Respaldo y restauración (HU-15; documento 04, sección 6) ---
+
+    /** Todos los almacenes y la configuración, leídos en una misma transacción. */
+    exportarDatos() {
+      const almacenes = [TURNOS, CARRERAS, GASTOS, APARTADOS, CONCILIACIONES, CORTES];
+      return leer([...almacenes, CONFIGURACION], async (tx) => {
+        const datos = { configuracion: await leerConfiguracionEn(tx) };
+        for (const almacen of almacenes) datos[almacen] = await solicitud(tx.objectStore(almacen).getAll());
+        return datos;
+      });
+    },
+
+    /**
+     * Reemplaza todos los datos por los de un respaldo ya validado con
+     * validarRespaldo (js/dominio/respaldo.js), en una sola transacción: si
+     * algo falla, los datos actuales quedan como estaban (RNF-09).
+     */
+    restaurarDatos(datos) {
+      const almacenes = [TURNOS, CARRERAS, GASTOS, APARTADOS, CONCILIACIONES, CORTES];
+      return escribir([...almacenes, CONFIGURACION], async (tx) => {
+        for (const almacen of almacenes) {
+          const store = tx.objectStore(almacen);
+          await solicitud(store.clear());
+          for (const registro of datos[almacen]) await solicitud(store.add(registro));
+        }
+        await solicitud(tx.objectStore(CONFIGURACION).put(normalizarConfiguracion(datos.configuracion), CLAVE_CONFIGURACION));
+      });
+    },
+
+    /** HU-15, criterio 4: anota cuándo se hizo el último respaldo. */
+    registrarRespaldo(instante) {
+      return escribir([CONFIGURACION], (tx) => guardarConfiguracionEn(tx, { ultimoRespaldo: instante }));
     },
 
     // --- Configuración (documento 04, sección 3.7) ---
