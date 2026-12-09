@@ -15,7 +15,13 @@ La fuente de verdad de los requerimientos es `docs/`. Lee `docs/01-vision-y-alca
 - Arquitectura: `06-decisiones-de-arquitectura.md` (ADR-001 a ADR-006). Respétala; cambiarla exige un ADR nuevo.
 - Modelo de datos: `04-modelo-de-datos.md` (esquema IndexedDB versión 1). Se guardan hechos, no resultados.
 - Prueba de concepto (incremento 0) terminada: OBJ-01 cumplido. `poc/captura/` se conserva como referencia hasta la prueba de campo.
-- Incremento 1 (documento 03, sección 4) aprobado por Sergio el 2026-12-08, en 15 PRs pequeños: uno a la vez, cada uno desde `main` actualizada, y el siguiente solo cuando Sergio fusione el anterior. Las pantallas se diseñan con el plugin Frontend Design partiendo de la prueba de concepto. Los documentos 05, 07 y 08 van después.
+- Incremento 1 (documento 03, sección 4) aprobado por Sergio el 2026-12-08. Ya están fusionados los PRs 0 a 4 (nombre, esqueleto, dominio y datos). Lo que falta va en 4 PRs, reagrupados por Sergio:
+  - PR A: diseño base, iniciar turno y registrar carrera.
+  - PR B: carreras del turno y cerrar turno.
+  - PR C: gastos e historial de turnos.
+  - PR D: respaldo y PWA.
+  - La documentación final del incremento (README bilingüe y guía de la prueba de campo) va después de la prueba de campo.
+- Reglas de los PRs: uno a la vez, cada uno desde `main` actualizada, con las pruebas pasando y las decisiones para revisar en la descripción. El siguiente empieza solo cuando Sergio fusione el anterior. Las pantallas se diseñan con el plugin Frontend Design partiendo de la prueba de concepto. Los documentos 05, 07 y 08 van después.
 - **No escribas código fuera de ese plan** sin que Sergio lo apruebe explícitamente.
 
 ## Decisiones tomadas
@@ -34,7 +40,7 @@ La fuente de verdad de los requerimientos es `docs/`. Lee `docs/01-vision-y-alca
 - IndexedDB nativo solo a través de `js/datos`; montos como enteros COP; IDs con `crypto.randomUUID()` (ADR-002).
 - CSS propio con variables; sin Tailwind ni fuentes externas (ADR-003).
 - Service worker propio, caché versionada (ADR-004).
-- Pruebas de `js/dominio` con `node --test`, sin paquetes: `node --test "tests/**/*.test.js" "poc/captura/*.test.js"`.
+- Pruebas de `js/dominio` con `node --test`, sin paquetes: `node --test "tests/**/*.test.js" "poc/captura/*.test.js"`. Las de `js/datos` corren en el navegador: servidor estático en la raíz y abrir `/tests/datos.html`.
 - GitHub Actions corre esas pruebas en cada PR (ADR-006): permisos de solo lectura y acciones fijadas al hash completo del commit, con un comentario que indica la versión.
 
 ## Seguridad

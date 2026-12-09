@@ -10,7 +10,14 @@ import { pantallas, pantallaNoEncontrada } from "./pantallas.js";
  */
 export function iniciarEnrutador({ contenedor, navegacion }) {
   construirNavegacion(navegacion);
-  const mostrar = () => mostrarRuta(contenedor, navegacion);
+  let control = null;
+  const mostrar = () => {
+    // La pantalla anterior suelta sus temporizadores y su modo de registro.
+    control?.abort();
+    control = new AbortController();
+    document.body.classList.remove("registrando");
+    mostrarRuta(contenedor, navegacion, control.signal);
+  };
   window.addEventListener("hashchange", mostrar);
   mostrar();
 }
@@ -28,11 +35,11 @@ function construirNavegacion(navegacion) {
   navegacion.replaceChildren(...items);
 }
 
-function mostrarRuta(contenedor, navegacion) {
+function mostrarRuta(contenedor, navegacion, senal) {
   const ruta = resolverRuta(location.hash);
   const pantalla = ruta ? pantallas[ruta.id] : pantallaNoEncontrada;
 
-  contenedor.replaceChildren(pantalla.crear());
+  contenedor.replaceChildren(pantalla.crear({ senal }));
   document.title = ruta ? `${ruta.titulo} · Cuadre` : "Cuadre";
 
   for (const enlace of navegacion.querySelectorAll("a[data-ruta]")) {

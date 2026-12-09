@@ -9,6 +9,28 @@ export const ESTADOS_TURNO = Object.freeze({ abierto: "abierto", cerrado: "cerra
 /** Validación de rango (RNF-11): un odómetro de hasta 7 dígitos. */
 export const MAXIMO_KM = 9_999_999;
 
+const formatoMilesKm = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
+
+/** Km con punto de miles: "45.320 km". */
+export function formatoKm(km) {
+  return `${formatoMilesKm.format(km)} km`;
+}
+
+/**
+ * Interpreta el texto de un campo de km (RNF-11). Acepta solo dígitos;
+ * ignora espacios y puntos de miles. A diferencia de un monto, puede ser 0.
+ * @param {string} texto
+ * @returns {{ valido: true, km: number } | { valido: false, error: string }}
+ */
+export function interpretarKm(texto) {
+  const limpio = String(texto ?? "").replace(/[\s.]/g, "");
+  if (limpio === "") return { valido: false, error: "Escribe el km que marca el carro." };
+  if (!/^\d+$/.test(limpio)) return { valido: false, error: "El km solo puede tener números." };
+  const km = Number(limpio);
+  if (km > MAXIMO_KM) return { valido: false, error: "El km tiene demasiados dígitos." };
+  return { valido: true, km };
+}
+
 /**
  * RN-05: el turno abierto, si hay uno.
  * @param {Array<{ estado: string }>} turnos

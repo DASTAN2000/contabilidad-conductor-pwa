@@ -7,6 +7,7 @@ import {
   duracionHoras,
   esInstanteValido,
   esFechaNegocioValida,
+  instanteDesdeHoraReciente,
 } from "../../js/dominio/fechas.js";
 
 test("fechaNegocio usa la hora de Colombia (UTC−5)", () => {
@@ -43,4 +44,14 @@ test("validación de instantes y fechas de negocio", () => {
   assert.equal(esFechaNegocioValida("2026-12-08"), true);
   assert.equal(esFechaNegocioValida("2026-13-01"), false);
   assert.equal(esFechaNegocioValida("2026-2-1"), false);
+});
+
+test("instanteDesdeHoraReciente usa hoy o, si la hora no ha llegado, ayer (HU-01, criterio 5)", () => {
+  // 8:30 a. m. del 8 de diciembre en Colombia.
+  const ahora = "2026-12-08T13:30:00.000Z";
+  assert.equal(instanteDesdeHoraReciente("06:15", ahora), "2026-12-08T11:15:00.000Z");
+  assert.equal(instanteDesdeHoraReciente("08:30", ahora), "2026-12-08T13:30:00.000Z");
+  // 11:00 p. m. todavía no llega hoy: es del 7 de diciembre.
+  assert.equal(instanteDesdeHoraReciente("23:00", ahora), "2026-12-08T04:00:00.000Z");
+  assert.throws(() => instanteDesdeHoraReciente("25:00", ahora), RangeError);
 });
