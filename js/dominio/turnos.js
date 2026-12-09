@@ -1,0 +1,146 @@
+// Reglas de los turnos (documento 02, RN-01 a RN-05). Funciones puras (ADR-001).
+// Trabajan con los campos del almacén "turnos" del documento 04.
+
+import { esEnteroEnRango } from "./monto.js";
+import { esInstanteValido, fechaNegocio, duracionHoras } from "./fechas.js";
+
+export const ESTADOS_TURNO = Object.freeze({ abierto: "abierto", cerrado: "cerrado" });
+
+/** Validación de rango (RNF-11): un odómetro de hasta 7 dígitos. */
+export const MAXIMO_KM = 9_999_999;
+
+/**
+ * RN-05: el turno abierto, si hay uno.
+ * @param {Array<{ estado: string }>} turnos
+ */
+export function turnoAbierto(turnos) {
+  return turnos.find((t) => t.estado === ESTADOS_TURNO.abierto) ?? null;
+}
+
+/**
+ * El último turno cerrado, por hora de inicio. Sirve para sugerir el km
+ * inicial del turno siguiente (RN-04).
+ * @param {Array<{ estado: string, inicio: string }>} turnos
+ */
+export function ultimoTurnoCerrado(turnos) {
+  let ultimo = null;
+  for (const turno of turnos) {
+    if (turno.estado !== ESTADOS_TURNO.cerrado) continue;
+    if (!ultimo || Date.parse(turno.inicio) > Date.parse(ultimo.inicio)) ultimo = turno;
+  }
+  return ultimo;
+}
+
+/** RN-04: km inicial sugerido = km final del turno anterior, o null si no hay. */
+export function kmInicialSugerido(turnoAnterior) {
+  return turnoAnterior?.kmFinal ?? null;
+}
+
+/**
+ * RN-04: km fuera de turno = km inicial − km final del turno anterior.
+ * Es 0 si no hay turno anterior o si el km inicial no es mayor.
+ */
+export function kmFueraDeTurno(kmInicial, turnoAnterior) {
+  const kmFinalAnterior = kmInicialSugerido(turnoAnterior);
+  if (kmFinalAnterior === null) return 0;
+  return Math.max(0, kmInicial - kmFinalAnterior);
+}
+
+/**
+ * Valida los datos para iniciar un turno (HU-01) y devuelve el turno a guardar.
+ * @param {{ inicio: string, kmInicial: number, turnos: Array<object> }} datos
+ * @returns {{ valido: true, turno: object, advertencias: string[] } | { valido: false, error: string }}
+ */
+export function validarInicioTurno({ inicio, kmInicial, turnos }) {
+  if (turnoAbierto(turnos)) {
+    return { valido: false, error: "Ya hay un turno abierto. Ciérralo antes de iniciar otro." };
+  }
+  if (!esInstanteValido(inicio)) {
+    return { valido: false, error: "La hora de inicio no es válida." };
+  }
+  if (!esEnteroEnRango(kmInicial, 0, MAXIMO_KM)) {
+    return { valido: false, error: "El km inicial debe ser un número entero de 0 en adelante." };
+  }
+
+  const anterior = ultimoTurnoCerrado(turnos);
+  const advertencias = [];
+  const kmFinalAnterior = kmInicialSugerido(anterior);
+  if (kmFinalAnterior !== null && kmInicial < kmFinalAnterior) {
+    advertencias.push(
+      `El km inicial es menor que el km final del turno anterior (${kmFinalAnterior}). Revisa que esté bien escrito.`,
+    );
+  }
+
+  return {
+    valido: true,
+    advertencias,
+    turno: {
+      estado: ESTADOS_TURNO.abierto,
+      inicio,
+      fechaNegocio: fechaNegocio(inicio),
+      kmInicial,
+      kmFueraDeTurno: kmFueraDeTurno(kmInicial, anterior),
+    },
+  };
+}
+
+/**
+ * Revisa las reglas de un turno completo (RN-01). Sirve para cerrar un turno
+ * (HU-02) y para corregir uno cerrado (HU-03).
+ * @param {object} turno
+ * @returns {string[]} Errores; vacío si el turno es válido.
+ */
+export function erroresDeTurno(turno) {
+  const errores = [];
+  if (!Object.values(ESTADOS_TURNO).includes(turno.estado)) {
+    errores.push("El estado del turno no es válido.");
+  }
+  if (!esInstanteValido(turno.inicio)) {
+    errores.push("La hora de inicio no es válida.");
+  }
+  if (!esEnteroEnRango(turno.kmInicial, 0, MAXIMO_KM)) {
+    errores.push("El km inicial debe ser un número entero de 0 en adelante.");
+  }
+  if (turno.estado === ESTADOS_TURNO.cerrado) {
+    if (!esInstanteValido(turno.fin)) {
+      errores.push("La hora de fin no es válida.");
+    } else if (esInstanteValido(turno.inicio) && Date.parse(turno.fin) <= Date.parse(turno.inicio)) {
+      errores.push("La hora de fin debe ser posterior a la hora de inicio.");
+    }
+    if (!esEnteroEnRango(turno.kmFinal, 0, MAXIMO_KM)) {
+      errores.push("El km final debe ser un número entero de 0 en adelante.");
+    } else if (Number.isSafeInteger(turno.kmInicial) && turno.kmFinal < turno.kmInicial) {
+      errores.push(`El km final no puede ser menor que el km inicial (${turno.kmInicial}).`);
+    }
+  }
+  return errores;
+}
+
+/**
+ * Valida el cierre de un turno abierto (HU-02, criterios 1 y 2) y devuelve el
+ * turno cerrado. El km recorrido no se guarda: se calcula (RN-02).
+ * @param {object} turno El turno abierto.
+ * @param {{ fin: string, kmFinal: number }} cierre
+ * @returns {{ valido: true, turno: object } | { valido: false, error: string }}
+ */
+export function validarCierreTurno(turno, { fin, kmFinal }) {
+  if (turno.estado !== ESTADOS_TURNO.abierto) {
+    return { valido: false, error: "El turno ya está cerrado." };
+  }
+  const cerrado = { ...turno, estado: ESTADOS_TURNO.cerrado, fin, kmFinal };
+  const errores = erroresDeTurno(cerrado);
+  if (errores.length > 0) return { valido: false, error: errores[0] };
+  return { valido: true, turno: cerrado };
+}
+
+/** RN-02: km recorrido = km final − km inicial; null si el turno sigue abierto. */
+export function kmRecorrido(turno) {
+  if (turno.estado !== ESTADOS_TURNO.cerrado) return null;
+  return turno.kmFinal - turno.kmInicial;
+}
+
+/** Horas del turno; null si sigue abierto. */
+export function horasDelTurno(turno) {
+  if (turno.estado !== ESTADOS_TURNO.cerrado) return null;
+  return duracionHoras(turno.inicio, turno.fin);
+}
