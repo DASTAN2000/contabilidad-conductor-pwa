@@ -89,3 +89,18 @@ export function instanteDesdeFechaYHora(fecha, hora) {
 export function duracionHoras(inicio, fin) {
   return (aFecha(fin).getTime() - aFecha(inicio).getTime()) / 3_600_000;
 }
+
+/**
+ * HU-01, criterio 5: el conductor corrige la hora de inicio escribiendo solo
+ * la hora. Se toma el día de hoy en Colombia; si esa hora todavía no ha
+ * llegado, es de ayer (por ejemplo, a las 12:30 a. m. escribe 11:00 p. m.).
+ * @param {string} hora HH:MM
+ * @param {string|Date} ahora
+ * @returns {string} Instante ISO 8601 UTC.
+ */
+export function instanteDesdeHoraReciente(hora, ahora) {
+  const hoy = fechaNegocio(ahora);
+  const instante = instanteDesdeFechaYHora(hoy, hora);
+  if (Date.parse(instante) <= aFecha(ahora).getTime()) return instante;
+  return new Date(Date.parse(instante) - 86_400_000).toISOString();
+}

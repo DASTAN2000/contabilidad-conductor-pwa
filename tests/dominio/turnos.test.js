@@ -11,6 +11,8 @@ import {
   kmRecorrido,
   horasDelTurno,
   turnosConKmFueraDeTurnoNuevo,
+  interpretarKm,
+  formatoKm,
 } from "../../js/dominio/turnos.js";
 
 // Datos ficticios.
@@ -119,4 +121,14 @@ test("turnosConKmFueraDeTurnoNuevo recalcula después de corregir o eliminar (RN
   assert.deepEqual(turnosConKmFueraDeTurnoNuevo([{ ...primero, kmFinal: 1140 }, segundo, tercero]), [{ ...segundo, kmFueraDeTurno: 20 }]);
   // Se elimina el segundo: el tercero se compara con el primero.
   assert.deepEqual(turnosConKmFueraDeTurnoNuevo([primero, tercero]), [{ ...tercero, kmFueraDeTurno: 170 }]);
+});
+
+test("interpretarKm acepta dígitos con punto de miles, incluido 0 (RNF-11)", () => {
+  assert.deepEqual(interpretarKm("45.320"), { valido: true, km: 45320 });
+  assert.deepEqual(interpretarKm("0"), { valido: true, km: 0 });
+  assert.equal(interpretarKm("").valido, false);
+  assert.equal(interpretarKm("12a").valido, false);
+  assert.equal(interpretarKm("-5").valido, false);
+  assert.equal(interpretarKm("10.000.000").valido, false);
+  assert.equal(formatoKm(45320), "45.320 km");
 });
