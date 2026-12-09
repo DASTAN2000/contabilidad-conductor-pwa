@@ -203,6 +203,20 @@ prueba("eliminarTurno borra carreras y apartados, deja los gastos sin turno y re
   afirmar((await repo.obtenerTurno(segundo.id)).kmFueraDeTurno === 0, "km fuera de turno recalculado");
 });
 
+prueba("corregirTurnoCerrado cambia el turno y sus apartados juntos, o nada (HU-03, RNF-09)", async ({ repo }) => {
+  const { turno } = await repo.iniciarTurno({ inicio: INICIO, kmInicial: 1000 });
+  await repo.cerrarTurno(turno.id, { fin: FIN, kmFinal: 1100, apartados: { mantenimiento: 5000, parqueadero: 5000 } });
+  const corregido = await repo.corregirTurnoCerrado(turno.id, { kmFinal: 1150 }, { mantenimiento: 8000, parqueadero: 0 });
+  afirmar(corregido.kmFinal === 1150, "km final corregido");
+  const montos = Object.fromEntries((await repo.apartadosDelTurno(turno.id)).map((a) => [a.categoria, a.monto]));
+  igual(montos, { mantenimiento: 8000, parqueadero: 0 }, "apartados corregidos");
+
+  // Un apartado inválido no deja el km a medias.
+  await rechaza(repo.corregirTurnoCerrado(turno.id, { kmFinal: 1200 }, { mantenimiento: -1, parqueadero: 0 }), "apartado negativo");
+  afirmar((await repo.obtenerTurno(turno.id)).kmFinal === 1150, "km intacto");
+  await rechaza(repo.corregirTurnoCerrado(turno.id, { kmFinal: 900 }, { mantenimiento: 0, parqueadero: 0 }), "km final menor");
+});
+
 // --- Carreras ---
 
 prueba("registrarCarrera exige turno abierto, congela la comisión y recuerda la selección (RN-05, RN-07)", async ({ repo }) => {
@@ -223,6 +237,19 @@ prueba("registrarCarrera exige turno abierto, congela la comisión y recuerda la
   await rechaza(repo.actualizarCarrera(carrera.id, { porcentajeComision: 10 }), "la comisión congelada no se edita");
   await repo.eliminarCarrera(carrera.id);
   await rechaza(repo.eliminarCarrera(carrera.id), "ya no existe");
+});
+
+prueba("deshacerCarrera borra la carrera y restaura la selección anterior (HU-04, criterio 9)", async ({ repo }) => {
+  await repo.iniciarTurno({ inicio: INICIO, kmInicial: 1000 });
+  const anterior = (await repo.leerConfiguracion()).ultimaSeleccion;
+  const carrera = await repo.registrarCarrera({ montoAnotado: 18000, plataforma: "didi", medioDePago: "efectivo", registradaEn: INICIO });
+  igual((await repo.leerConfiguracion()).ultimaSeleccion, { plataforma: "didi", medioDePago: "efectivo" }, "selección nueva");
+  await repo.deshacerCarrera(carrera.id, anterior);
+  afirmar((await repo.listarCarreras()).length === 0, "carrera borrada");
+  igual((await repo.leerConfiguracion()).ultimaSeleccion, anterior, "selección restaurada");
+  // Si la carrera ya no existe, no cambia la selección (RNF-09).
+  await rechaza(repo.deshacerCarrera(carrera.id, { plataforma: "didi", medioDePago: "nequi" }), "ya no existe");
+  igual((await repo.leerConfiguracion()).ultimaSeleccion, anterior, "selección intacta");
 });
 
 // --- Gastos y apartados ---

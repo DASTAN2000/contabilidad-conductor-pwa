@@ -9,6 +9,7 @@ import {
   esFechaNegocioValida,
   instanteDesdeHoraReciente,
   formatoDuracion,
+  formatoFecha,
 } from "../../js/dominio/fechas.js";
 
 test("fechaNegocio usa la hora de Colombia (UTC−5)", () => {
@@ -63,4 +64,12 @@ test("formatoDuracion muestra horas y minutos (HU-02, criterio 5)", () => {
   assert.equal(formatoDuracion(0.25), "15 min");
   assert.equal(formatoDuracion(7.999), "8 h");
   assert.equal(formatoDuracion(-1), "0 min");
+});
+
+test("formatoFecha muestra el día de la semana y agrega el año solo si es otro", () => {
+  assert.equal(formatoFecha("2026-12-07"), "lunes 7 de diciembre");
+  assert.equal(formatoFecha("2027-01-03"), "domingo 3 de enero");
+  assert.equal(formatoFecha("2026-12-07", { referencia: "2026-12-09" }), "lunes 7 de diciembre");
+  assert.equal(formatoFecha("2026-12-31", { referencia: "2027-01-02" }), "jueves 31 de diciembre de 2026");
+  assert.throws(() => formatoFecha("2026-02-30"), RangeError);
 });

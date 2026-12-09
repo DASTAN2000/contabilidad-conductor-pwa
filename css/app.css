@@ -274,6 +274,14 @@ input:focus-visible {
 }
 .aviso:empty { display: none; }
 
+/* Aviso pegado a su campo, para que el teclado no lo tape */
+.aviso-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  margin-top: calc(-1 * var(--e2));
+}
+
 .confirmacion {
   margin: 0 0 var(--e3);
   padding: var(--e3);
@@ -473,6 +481,125 @@ input:focus-visible {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--e3);
 }
+
+/* --- Gastos (HU-07) --- */
+
+.gastos-cuerpo,
+.turnos-cuerpo,
+.formulario-gasto,
+.correccion-turno {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.gastos-cuerpo h2 { margin: var(--e3) 0 0; }
+
+/* El fondo del carro es la única lectura grande de la pantalla: una ventana
+   de taxímetro que no se escribe, solo se lee. En negativo pasa a deuda. */
+.fondo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  padding: var(--e2) var(--e3) var(--e3);
+  background: var(--superficie);
+  border: 1px solid var(--filete);
+  border-bottom: var(--filete-lectura) solid var(--cuenta);
+  border-radius: var(--radio-campo) var(--radio-campo) 0 0;
+}
+
+.fondo .fondo-nombre {
+  margin: 0;
+  font-size: var(--t-nota);
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+
+.fondo-valor {
+  margin: 0 0 var(--e1);
+  font-size: var(--t-lectura);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--cuenta);
+}
+
+.fondo-negativo {
+  background: var(--deuda-fondo);
+  border-bottom-color: var(--deuda);
+}
+.fondo-negativo .fondo-valor { color: var(--deuda); }
+
+/* Las cuatro categorías en dos filas, para que quepan los nombres */
+.grupo-categorias .opciones {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  min-height: var(--tocable);
+  font-weight: 600;
+}
+
+.casilla input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--cuenta);
+}
+
+.campo-apilado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  font-weight: 600;
+}
+
+.campo-texto {
+  min-height: var(--tocable);
+  padding: var(--e1) var(--e2);
+  border: 1px solid var(--filete);
+  border-radius: var(--radio-campo);
+  background: var(--superficie);
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--t-base);
+  font-weight: 400;
+}
+
+.gasto-nota { grid-column: 1 / -1; font-style: italic; }
+
+/* --- Turnos (HU-03) --- */
+
+.turno-fecha {
+  align-self: center;
+  font-weight: 700;
+  font-size: var(--t-base);
+}
+
+.gasto-fila .carrera-detalle,
+.turno-fila .carrera-detalle { grid-column: 1 / -1; }
+.cifra-en-deuda { color: var(--deuda); }
+
+.fecha-y-hora {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  font-weight: 600;
+}
+
+.fecha-y-hora-campos {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--e2);
+}
+
+.fecha-y-hora-campos .campo-hora { min-width: 0; width: 100%; }
 
 /* --- Registro de carrera --- */
 

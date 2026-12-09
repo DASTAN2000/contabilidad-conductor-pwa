@@ -117,3 +117,21 @@ export function formatoDuracion(horas) {
   if (h === 0) return `${min} min`;
   return min === 0 ? `${h} h` : `${h} h ${min} min`;
 }
+
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+/**
+ * Fecha de negocio legible para listas (HU-03, HU-07): "2026-12-07" →
+ * "lunes 7 de diciembre". Si se da una fecha de referencia de otro año, se
+ * agrega el año: "lunes 7 de diciembre de 2026".
+ * @param {string} fecha AAAA-MM-DD
+ * @param {{ referencia?: string }} [opciones] Otra fecha AAAA-MM-DD, por ejemplo hoy.
+ */
+export function formatoFecha(fecha, { referencia } = {}) {
+  if (!esFechaNegocioValida(fecha)) throw new RangeError(`Fecha no válida: ${fecha}`);
+  const [anio, mes, dia] = fecha.split("-").map(Number);
+  const diaDeLaSemana = DIAS[new Date(Date.UTC(anio, mes - 1, dia)).getUTCDay()];
+  const texto = `${diaDeLaSemana} ${dia} de ${MESES[mes - 1]}`;
+  return referencia && referencia.slice(0, 4) !== fecha.slice(0, 4) ? `${texto} de ${anio}` : texto;
+}

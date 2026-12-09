@@ -9,53 +9,14 @@ import { formatoCOP, interpretarMonto, soloDigitos } from "../dominio/monto.js";
 import { resumenDelTurno } from "../dominio/resumen.js";
 import { avisoDeTurnoAbierto, formatoKm, interpretarKm, requiereVerificacionDeKm, validarCierreTurno } from "../dominio/turnos.js";
 import { crearAvisoDeTurnoAbierto, tomarCierreSolicitado } from "./aviso-turno.js";
-import { conectarCampoConMiles } from "./campo-con-miles.js";
+import { campoDeLectura, cifra } from "./campos.js";
 import { el, reemplazar } from "./dom.js";
+import { crearEntradaDeHistorial } from "./historial.js";
 import { MEDIO_EN_FRASE, crearRegistroDeCarrera } from "./registro-carrera.js";
 import { obtenerRepositorio } from "./repositorio.js";
 import { frase, textoDeCantidad } from "./textos.js";
 
 const SEGUNDOS_CONFIRMACION = 6;
-
-/** Una fila "concepto: valor" de una lista de cifras. */
-function cifra(concepto, valor, clase) {
-  return el("div", clase ? { clase } : {}, el("dt", { texto: concepto }), el("dd", { texto: valor }));
-}
-
-/**
- * Campo de lectura (monto o km) con su etiqueta.
- * @param {{ id: string, nombre: string, signo?: string, unidad?: string, pequeno?: boolean, ayuda?: string }} opciones
- */
-function campoDeLectura({ id, nombre, signo, unidad, pequeno, ayuda }) {
-  const campo = el("input", {
-    clase: "lectura-campo",
-    atributos: {
-      id,
-      type: "text",
-      inputmode: "numeric",
-      pattern: "[0-9.]*",
-      autocomplete: "off",
-      enterkeyhint: "next",
-      maxlength: "11",
-      placeholder: "0",
-      ...(ayuda ? { "aria-describedby": `${id}-ayuda` } : {}),
-    },
-  });
-  const etiqueta = el(
-    "label",
-    { clase: pequeno ? "lectura lectura-pequena" : "lectura", atributos: { for: id } },
-    el("span", { clase: "lectura-nombre", texto: nombre }),
-    el(
-      "span",
-      { clase: "lectura-ventana" },
-      signo ? el("span", { clase: "lectura-signo", texto: signo, atributos: { "aria-hidden": "true" } }) : null,
-      campo,
-      unidad ? el("span", { clase: "lectura-unidad", texto: unidad, atributos: { "aria-hidden": "true" } }) : null,
-    ),
-  );
-  const nota = ayuda ? el("p", { clase: "nota", texto: ayuda, atributos: { id: `${id}-ayuda` } }) : null;
-  return { campo, bloque: el("div", { clase: "bloque-lectura" }, etiqueta, nota), formato: conectarCampoConMiles(campo) };
-}
 
 export const pantallaTurno = {
   /** @param {{ senal: AbortSignal }} contexto */
@@ -72,6 +33,7 @@ export const pantallaTurno = {
     senal.addEventListener("abort", () => clearTimeout(temporizador));
 
     const registro = crearRegistroDeCarrera({
+      senal,
       alGuardar(carrera, accion) {
         carreraParaFoco = accion === "eliminada" ? null : carrera.id;
         cargar().then(() => {
@@ -123,7 +85,19 @@ export const pantallaTurno = {
       }
     }
 
+    // "Atrás" durante el cierre vuelve al paso anterior: de la revisión al
+    // formulario y del formulario a la vista del turno.
+    let borradorEnRevision = null;
+    const entradaCierre = crearEntradaDeHistorial({
+      senal,
+      alVolver() {
+        if (borradorEnRevision) pintarCierre(borradorEnRevision);
+        else pintarTurno();
+      },
+    });
+
     function pintarSinTurno() {
+      entradaCierre.cerrar();
       titulo.textContent = "Sin turno abierto";
       reemplazar(cuerpo,
         el("p", { clase: "subtitulo", texto: "Inicia un turno en Inicio para registrar carreras." }),
@@ -134,6 +108,8 @@ export const pantallaTurno = {
     // --- Carreras del turno (HU-06) ---
 
     function pintarTurno() {
+      entradaCierre.cerrar();
+      borradorEnRevision = null;
       const { turno, carreras } = datos;
       const totales = totalesDeCarreras(carreras);
       titulo.textContent = "Turno abierto";
@@ -205,6 +181,8 @@ export const pantallaTurno = {
      * @param {{ km?: string, gasolina?: string, mantenimiento?: string, parqueadero?: string, hora?: string, instanteSugerido?: string|null }} [borrador]
      */
     function pintarCierre(borrador = {}) {
+      borradorEnRevision = null;
+      entradaCierre.abrir();
       const { turno, configuracion } = datos;
       titulo.textContent = "Cerrar turno";
       confirmacion.hidden = true;
@@ -232,11 +210,17 @@ export const pantallaTurno = {
       const cancelar = el("button", { clase: "boton boton-secundario", texto: "Cancelar", atributos: { type: "button" } });
       const guardar = el("button", { clase: "boton boton-principal", texto: "Revisar cierre", atributos: { type: "submit" } });
       let kmPorConfirmar = null; // RN-32: km final alto que espera un segundo toque.
+      // Los avisos del km van debajo de su campo: al final del formulario el
+      // teclado los tapaba (hallazgo de la prueba en Android).
+      const avisoKm = el("div", { clase: "aviso-campo", atributos: { id: "km-final-aviso", role: "alert" } });
+      avisoKm.hidden = true;
+      km.campo.setAttribute("aria-describedby", `${km.campo.getAttribute("aria-describedby")} km-final-aviso`);
 
       const formulario = el(
         "form",
         { clase: "cierre", atributos: { novalidate: "", "aria-label": "Cerrar turno" } },
         km.bloque,
+        avisoKm,
         gasolina.bloque,
         el(
           "fieldset",
@@ -256,10 +240,32 @@ export const pantallaTurno = {
         guardar.textContent = kmPorConfirmar === null ? "Revisar cierre" : `Sí, el km final es ${formatoKm(kmPorConfirmar)}`;
       }
 
+      /** Aviso debajo del km final; con RN-32 trae su propio botón para confirmar. */
+      function avisarKm(texto) {
+        const hijos = [el("p", { clase: "aviso", texto })];
+        if (kmPorConfirmar !== null) {
+          const confirmarKm = el("button", {
+            clase: "boton boton-secundario",
+            texto: `Sí, el km final es ${formatoKm(kmPorConfirmar)}`,
+            atributos: { type: "button" },
+          });
+          confirmarKm.addEventListener("click", () => formulario.requestSubmit());
+          hijos.push(confirmarKm);
+        }
+        avisoKm.replaceChildren(...hijos);
+        avisoKm.hidden = texto === "";
+        guardar.textContent = kmPorConfirmar === null ? "Revisar cierre" : `Sí, el km final es ${formatoKm(kmPorConfirmar)}`;
+        if (texto !== "") {
+          window.scrollTo(0, 0);
+          km.campo.focus({ preventScroll: true });
+        }
+      }
+
       for (const campo of [km.campo, gasolina.campo, mantenimiento.campo, parqueadero.campo, campoHora]) {
         campo.addEventListener("input", () => {
           kmPorConfirmar = null;
           avisar("");
+          avisarKm("");
         });
       }
       cancelar.addEventListener("click", () => {
@@ -272,8 +278,7 @@ export const pantallaTurno = {
 
         const kmFinal = interpretarKm(km.campo.value);
         if (!kmFinal.valido) {
-          avisar(kmFinal.error);
-          km.campo.focus();
+          avisarKm(kmFinal.error);
           return;
         }
         // Criterio 3: la gasolina es opcional.
@@ -308,7 +313,8 @@ export const pantallaTurno = {
         // Criterio 2 y RN-01: se valida antes de la revisión.
         const cierre = validarCierreTurno(turno, { fin: finCierre, kmFinal: kmFinal.km });
         if (!cierre.valido) {
-          avisar(cierre.error);
+          if (kmFinal.km < turno.kmInicial) avisarKm(cierre.error);
+          else avisar(cierre.error);
           return;
         }
         const apartadosValidos = validarApartadosDelCierre(turno, apartados);
@@ -320,8 +326,7 @@ export const pantallaTurno = {
         // Criterio 8 y RN-32: un km recorrido alto se confirma con un segundo toque.
         if (requiereVerificacionDeKm(turno.kmInicial, kmFinal.km) && kmPorConfirmar !== kmFinal.km) {
           kmPorConfirmar = kmFinal.km;
-          avisar(`Serían ${formatoKm(kmFinal.km - turno.kmInicial)} recorridos en este turno. Revisa el km final.`);
-          km.campo.focus({ preventScroll: true });
+          avisarKm(`Serían ${formatoKm(kmFinal.km - turno.kmInicial)} recorridos en este turno. Revisa el km final.`);
           return;
         }
 
@@ -353,6 +358,7 @@ export const pantallaTurno = {
      * El cálculo es el mismo del resumen final (RN-22), sobre datos todavía sin guardar.
      */
     function pintarRevision({ borrador, turnoCerrado, gastos, apartados }) {
+      borradorEnRevision = borrador;
       titulo.textContent = "Revisa el cierre";
       const gastosDelBorrador = gastos.map((gasto) => ({ ...gasto, turnoId: turnoCerrado.id }));
       const apartadosDelBorrador = Object.entries(apartados).map(([categoria, monto]) => ({ turnoId: turnoCerrado.id, categoria, monto }));
@@ -385,7 +391,7 @@ export const pantallaTurno = {
           "dl",
           { clase: "cifras" },
           cifra("Km recorridos", formatoKm(resumen.km)),
-          cifra("Horas", formatoDuracion(resumen.horas)),
+          cifra("Tiempo", formatoDuracion(resumen.horas)),
           cifra("Gasolina", formatoCOP(resumen.gastosOperativos)),
           cifra("Apartados", formatoCOP(resumen.apartados.total)),
           cifra("Utilidad del turno", formatoCOP(resumen.utilidad), resumen.utilidad < 0 ? "cifra-destacada cifra-negativa" : "cifra-destacada"),
@@ -399,6 +405,8 @@ export const pantallaTurno = {
 
     // Criterio 5: resumen del turno cerrado.
     async function pintarResumen(turnoId) {
+      borradorEnRevision = null;
+      entradaCierre.cerrar();
       const repositorio = await obtenerRepositorio();
       const [turno, carreras, gastos, apartados] = await Promise.all([
         repositorio.obtenerTurno(turnoId),
@@ -424,7 +432,7 @@ export const pantallaTurno = {
           cifra("Gasolina", formatoCOP(resumen.gastosOperativos)),
           cifra("Apartados", formatoCOP(resumen.apartados.total)),
           cifra("Utilidad del turno", formatoCOP(resumen.utilidad), resumen.utilidad < 0 ? "cifra-destacada cifra-negativa" : "cifra-destacada"),
-          cifra("Horas", formatoDuracion(resumen.horas)),
+          cifra("Tiempo", formatoDuracion(resumen.horas)),
           cifra("Km recorridos", formatoKm(resumen.km)),
         ),
         el("p", { clase: "nota", texto: "Utilidad = ingreso neto − gasolina − apartados." }),

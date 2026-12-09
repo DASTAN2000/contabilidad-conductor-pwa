@@ -28,14 +28,17 @@ export const pantallaInicio = {
 
     let datos = null;
     let temporizador = null;
+    let seleccionAlAbrir = null; // Para que "Deshacer" la restaure.
     senal.addEventListener("abort", () => clearTimeout(temporizador));
 
     const registro = crearRegistroDeCarrera({
+      senal,
       alGuardar(carrera) {
         cargar().then(() => {
           const saldo = textoDeSaldo(carrera.plataforma, saldoEstimado(datos.carreras, carrera.plataforma));
           // HU-04, criterio 9: "Deshacer" mientras se muestra la confirmación.
-          confirmar(`Carrera guardada: ${detalleDeCarrera(carrera)}. ${saldo}.`, { deshacer: () => deshacer(carrera) });
+          const seleccionAnterior = seleccionAlAbrir;
+          confirmar(`Carrera guardada: ${detalleDeCarrera(carrera)}. ${saldo}.`, { deshacer: () => deshacer(carrera, seleccionAnterior) });
           seccion.querySelector("[data-accion='registrar']")?.focus({ preventScroll: true });
         });
       },
@@ -74,10 +77,12 @@ export const pantallaInicio = {
 
     // HU-04, criterio 9: deshacer elimina la carrera recién guardada sin
     // pedir otra confirmación; el saldo se recalcula al volver a cargar.
-    async function deshacer(carrera) {
+    // También restaura la plataforma y el medio de pago de antes, porque casi
+    // siempre se deshace por haber elegido mal.
+    async function deshacer(carrera, seleccionAnterior) {
       try {
         const repositorio = await obtenerRepositorio();
-        await repositorio.eliminarCarrera(carrera.id);
+        await repositorio.deshacerCarrera(carrera.id, seleccionAnterior);
         await cargar();
         confirmar(`Carrera deshecha: ${detalleDeCarrera(carrera)}.`);
       } catch (error) {
@@ -141,6 +146,7 @@ export const pantallaInicio = {
       });
       registrar.addEventListener("click", () => {
         confirmacion.hidden = true;
+        seleccionAlAbrir = { ...datos.configuracion.ultimaSeleccion };
         registro.abrir({
           seleccion: datos.configuracion.ultimaSeleccion,
           limiteVerificacion: datos.configuracion.limiteVerificacion,

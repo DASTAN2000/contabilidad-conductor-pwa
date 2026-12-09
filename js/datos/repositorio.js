@@ -109,6 +109,28 @@ export async function abrirRepositorio({ nombreBase } = {}) {
     }
   }
 
+  /** HU-03: corrección de un turno dentro de una transacción ya abierta. */
+  async function actualizarTurnoEn(tx, id, cambios) {
+    const existente = await obtener(tx, TURNOS, id);
+    const editables = existente.estado === ESTADOS_TURNO.abierto ? EDITABLES.turnoAbierto : EDITABLES.turno;
+    const turno = registroCorregido(existente, cambios, editables);
+    exigirSinErrores(erroresDeTurno(turno));
+    turno.fechaNegocio = fechaNegocio(turno.inicio);
+    await solicitud(tx.objectStore(TURNOS).put(turno));
+
+    if (turno.fechaNegocio !== existente.fechaNegocio) {
+      for (const almacen of [CARRERAS, APARTADOS]) {
+        const store = tx.objectStore(almacen);
+        const hijos = await solicitud(store.index("turnoId").getAll(id));
+        for (const hijo of hijos) {
+          await solicitud(store.put({ ...hijo, fechaNegocio: turno.fechaNegocio, modificadoEn: turno.modificadoEn }));
+        }
+      }
+    }
+    await recalcularKmFueraDeTurno(tx);
+    return solicitud(tx.objectStore(TURNOS).get(id));
+  }
+
   async function exigirTurno(tx, turnoId) {
     if (turnoId === null) return;
     const turno = await solicitud(tx.objectStore(TURNOS).get(turnoId));
@@ -195,25 +217,33 @@ export async function abrirRepositorio({ nombreBase } = {}) {
      * @param {{ inicio?: string, fin?: string, kmInicial?: number, kmFinal?: number }} cambios
      */
     actualizarTurno(id, cambios) {
+      return escribir([TURNOS, CARRERAS, APARTADOS], (tx) => actualizarTurnoEn(tx, id, cambios));
+    },
+
+    /**
+     * HU-03, criterio 1: corrige un turno cerrado y sus dos apartados en una
+     * sola transacción (RNF-09). Si al turno le falta un apartado, se crea.
+     * @param {string} id
+     * @param {{ inicio?: string, fin?: string, kmInicial?: number, kmFinal?: number }} cambios
+     * @param {{ mantenimiento: number, parqueadero: number }} apartados
+     */
+    corregirTurnoCerrado(id, cambios, apartados) {
       return escribir([TURNOS, CARRERAS, APARTADOS], async (tx) => {
         const existente = await obtener(tx, TURNOS, id);
-        const editables = existente.estado === ESTADOS_TURNO.abierto ? EDITABLES.turnoAbierto : EDITABLES.turno;
-        const turno = registroCorregido(existente, cambios, editables);
-        exigirSinErrores(erroresDeTurno(turno));
-        turno.fechaNegocio = fechaNegocio(turno.inicio);
-        await solicitud(tx.objectStore(TURNOS).put(turno));
+        if (existente.estado !== ESTADOS_TURNO.cerrado) throw new ErrorDeDatos("El turno todavía está abierto.");
+        const turno = await actualizarTurnoEn(tx, id, cambios);
+        const validados = validarApartadosDelCierre(turno, apartados);
+        if (!validados.valido) throw new ErrorDeDatos(validados.error);
 
-        if (turno.fechaNegocio !== existente.fechaNegocio) {
-          for (const almacen of [CARRERAS, APARTADOS]) {
-            const store = tx.objectStore(almacen);
-            const hijos = await solicitud(store.index("turnoId").getAll(id));
-            for (const hijo of hijos) {
-              await solicitud(store.put({ ...hijo, fechaNegocio: turno.fechaNegocio, modificadoEn: turno.modificadoEn }));
-            }
-          }
+        const store = tx.objectStore(APARTADOS);
+        const actuales = await solicitud(store.index("turnoId").getAll(id));
+        const ahora = ahoraISO();
+        for (const nuevo of validados.apartados) {
+          const actual = actuales.find((apartado) => apartado.categoria === nuevo.categoria);
+          if (!actual) await solicitud(store.add(registroNuevo(nuevo)));
+          else if (actual.monto !== nuevo.monto) await solicitud(store.put({ ...actual, monto: nuevo.monto, modificadoEn: ahora }));
         }
-        await recalcularKmFueraDeTurno(tx);
-        return solicitud(tx.objectStore(TURNOS).get(id));
+        return turno;
       });
     },
 
@@ -284,6 +314,22 @@ export async function abrirRepositorio({ nombreBase } = {}) {
       return escribir([CARRERAS], async (tx) => {
         await obtener(tx, CARRERAS, id);
         await solicitud(tx.objectStore(CARRERAS).delete(id));
+      });
+    },
+
+    /**
+     * HU-04, criterio 9: deshace una carrera recién registrada. La borra y
+     * restaura la última selección que había antes de registrarla, en una
+     * sola transacción (RNF-09).
+     * @param {string} id
+     * @param {{ plataforma: string, medioDePago: string }} seleccionAnterior
+     */
+    deshacerCarrera(id, seleccionAnterior) {
+      return escribir([CARRERAS, CONFIGURACION], async (tx) => {
+        await obtener(tx, CARRERAS, id);
+        await solicitud(tx.objectStore(CARRERAS).delete(id));
+        const { plataforma, medioDePago } = seleccionAnterior;
+        await guardarConfiguracionEn(tx, { ultimaSeleccion: { plataforma, medioDePago } });
       });
     },
 

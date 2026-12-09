@@ -1,8 +1,10 @@
 // Pantallas de Cuadre. Las que todavía son provisionales se reemplazan por
 // su pantalla real, en su propio archivo dentro de js/ui/.
 
+import { pantallaGastos } from "./gastos.js";
 import { pantallaInicio } from "./inicio.js";
 import { pantallaTurno } from "./turno.js";
+import { pantallaTurnos } from "./turnos.js";
 
 /**
  * Crea una pantalla provisional con título y una nota.
@@ -27,8 +29,8 @@ function pantallaProvisional(titulo, nota) {
 export const pantallas = Object.freeze({
   inicio: pantallaInicio,
   turno: pantallaTurno,
-  gastos: pantallaProvisional("Gastos", "Aquí se registrarán los gastos y se verá el fondo del carro."),
-  turnos: pantallaProvisional("Turnos", "Aquí se verán los turnos cerrados para corregirlos o eliminarlos."),
+  gastos: pantallaGastos,
+  turnos: pantallaTurnos,
   datos: pantallaProvisional("Datos", "Aquí se hará el respaldo y la restauración de los datos."),
 });
 
