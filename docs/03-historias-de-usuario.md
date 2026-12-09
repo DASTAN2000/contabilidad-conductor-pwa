@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Proyecto | Cuadre: app de contabilidad para conductor de plataformas de transporte |
-| Versión | 0.4 |
+| Versión | 0.5 |
 | Fecha | 2026-12-09 |
 | Autor | Sergio Alexander Sepúlveda Alvarado |
 | Estado | Aprobada por el desarrollador |
@@ -17,6 +17,7 @@
 | 0.2 | 2026-11-24 | Ajustes por la ronda 3: el parqueadero es apartado, fondo del carro acumulado, tema claro (RNF-19). Referencia de objetivos táctiles verificada |
 | 0.3 | 2026-12-08 | Nombre del producto: Cuadre. Resultado del incremento 0 (prueba de concepto): OBJ-01 cumplido |
 | 0.4 | 2026-12-09 | Criterios nuevos tras la prueba en Android: HU-01 criterio 6; HU-02 criterios 7 a 9 (cierre en dos pasos, RN-32 y RN-33); HU-04 criterios 9 y 10 (deshacer y vibración) |
+| 0.5 | 2026-12-09 | HU-04 criterio 9: "Deshacer" también restaura la plataforma y el medio de pago de antes, porque casi siempre se deshace por haber elegido mal |
 
 ---
 
@@ -102,7 +103,7 @@ Trazabilidad: F-01 · RN-29
 | 6 | **Dado** que escribo 0 o dejo el monto vacío, **cuando** intento guardar, **entonces** el sistema no lo permite |
 | 7 | **Dado** que no hay un turno abierto, **cuando** intento registrar una carrera, **entonces** el sistema me ofrece iniciar un turno |
 | 8 | **Dado** un conductor que ya conoce el sistema, **cuando** registra una carrera sin cambiar plataforma ni medio, **entonces** lo completa en 10 segundos o menos (OBJ-01) |
-| 9 | **Dado** que acabo de guardar una carrera, **cuando** toco "Deshacer" mientras se muestra la confirmación, **entonces** la carrera se elimina sin pedir otra confirmación y el saldo vuelve a como estaba |
+| 9 | **Dado** que acabo de guardar una carrera, **cuando** toco "Deshacer" mientras se muestra la confirmación, **entonces** la carrera se elimina sin pedir otra confirmación, el saldo vuelve a como estaba y la plataforma y el medio de pago vuelven a los que estaban antes de esa carrera |
 | 10 | **Dado** un celular que permite vibrar, **cuando** se guarda una carrera, **entonces** vibra brevemente; si no lo permite, se guarda igual |
 
 Trazabilidad: F-02, F-05, F-06 · RN-05, RN-06, RN-07, RN-08, RN-09, RN-11, RN-29
@@ -357,7 +358,7 @@ Todas las funcionalidades del alcance tienen al menos una historia.
 | Rol | Nombre | Fecha | Medio |
 |---|---|---|---|
 | Cliente | | | |
-| Desarrollador | Sergio Alexander Sepúlveda Alvarado | 2026-12-09 | Revisión del documento (v0.4) |
+| Desarrollador | Sergio Alexander Sepúlveda Alvarado | 2026-12-09 | Revisión del PR C1 (v0.5) |
 
 ## Referencias
 
