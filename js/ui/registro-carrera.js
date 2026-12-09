@@ -6,7 +6,9 @@ import { MEDIOS_DE_PAGO, PLATAFORMAS } from "../dominio/carreras.js";
 import { formatoHora } from "../dominio/fechas.js";
 import { formatoCOP, interpretarMonto, requiereVerificacion } from "../dominio/monto.js";
 import { conectarCampoConMiles } from "./campo-con-miles.js";
+import { grupoDeOpciones } from "./campos.js";
 import { el } from "./dom.js";
+import { crearEntradaDeHistorial } from "./historial.js";
 import { obtenerRepositorio } from "./repositorio.js";
 
 /** Cómo se dice cada medio de pago en una frase: "en Uber con tarjeta". */
@@ -14,29 +16,28 @@ export const MEDIO_EN_FRASE = Object.freeze({ tarjeta: "con tarjeta", efectivo: 
 
 const CLASE_REGISTRANDO = "registrando";
 
-/** HU-04, criterio 10: vibración corta al guardar, si el celular lo permite. */
+/**
+ * HU-04, criterio 10: vibración corta al guardar, si el celular lo permite.
+ * Chrome la permite después de cualquier toque en la página (activación
+ * persistente), así que llamarla tras guardar no la bloquea. 40 ms no se
+ * sentía en la prueba en Android; algunos motores no arrancan con tan poco.
+ */
+const MS_VIBRACION = 100;
+
 function vibrar() {
   try {
-    navigator.vibrate?.(40);
+    navigator.vibrate?.(MS_VIBRACION);
   } catch {
     // Sin vibración la carrera se guarda igual.
   }
 }
 
-function grupoDeOpciones(leyenda, grupo, opciones) {
-  const botones = Object.entries(opciones).map(([valor, nombre]) =>
-    el("button", { clase: "opcion", texto: nombre, atributos: { type: "button", "data-valor": valor, "aria-pressed": "false" } }),
-  );
-  const contenedor = el("div", { clase: "opciones", atributos: { "data-grupo": grupo } }, ...botones);
-  return el("fieldset", { clase: "grupo" }, el("legend", { texto: leyenda }), contenedor);
-}
-
 /**
  * Crea el formulario de carrera. Sirve para registrar una nueva (HU-04) y
  * para corregir o eliminar una ya guardada (HU-06).
- * @param {{ alGuardar: (carrera: object, accion: "registrada"|"corregida"|"eliminada") => void, alCerrar: () => void }} acciones
+ * @param {{ alGuardar: (carrera: object, accion: "registrada"|"corregida"|"eliminada") => void, alCerrar: () => void, senal?: AbortSignal }} acciones
  */
-export function crearRegistroDeCarrera({ alGuardar, alCerrar }) {
+export function crearRegistroDeCarrera({ alGuardar, alCerrar, senal }) {
   const campo = el("input", {
     clase: "lectura-campo",
     atributos: {
@@ -107,9 +108,13 @@ export function crearRegistroDeCarrera({ alGuardar, alCerrar }) {
     }
   }
 
+  // "Atrás" cierra el registro y deja al conductor en la pantalla de origen.
+  const entrada = crearEntradaDeHistorial({ alVolver: () => cerrar(), senal });
+
   function salir() {
     document.body.classList.remove(CLASE_REGISTRANDO);
     formulario.hidden = true;
+    entrada.cerrar();
   }
 
   function cerrar() {
@@ -227,6 +232,7 @@ export function crearRegistroDeCarrera({ alGuardar, alCerrar }) {
     pintarOpciones();
     formulario.hidden = false;
     document.body.classList.add(CLASE_REGISTRANDO);
+    entrada.abrir();
     window.scrollTo(0, 0);
     // HU-04, criterio 1: el foco se da dentro del mismo toque para que Chrome
     // en Android abra el teclado numérico sin tocar el campo.

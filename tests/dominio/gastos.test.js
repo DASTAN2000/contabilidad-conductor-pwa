@@ -10,6 +10,7 @@ import {
   validarApartadosDelCierre,
   fondoDelCarro,
   advertenciaDeFondo,
+  ordenarGastosRecientes,
 } from "../../js/dominio/gastos.js";
 
 // Datos ficticios: el ejemplo de la sección 4 del documento 02.
@@ -98,4 +99,14 @@ test("advertenciaDeFondo solo avisa cuando el fondo es negativo (HU-07, criterio
   assert.equal(advertenciaDeFondo(19000), null);
   assert.equal(advertenciaDeFondo(0), null);
   assert.equal(advertenciaDeFondo(-4000), "El fondo del carro quedó en -$ 4.000: gastaste más de lo que has apartado.");
+});
+
+test("ordenarGastosRecientes ordena por fecha y luego por registro, sin cambiar la lista", () => {
+  const gastos = [
+    { id: "a", fechaNegocio: "2026-12-07", creadoEn: "2026-12-07T15:00:00.000Z" },
+    { id: "b", fechaNegocio: "2026-12-08", creadoEn: "2026-12-08T13:00:00.000Z" },
+    { id: "c", fechaNegocio: "2026-12-07", creadoEn: "2026-12-07T20:00:00.000Z" },
+  ];
+  assert.deepEqual(ordenarGastosRecientes(gastos).map((g) => g.id), ["b", "c", "a"]);
+  assert.deepEqual(gastos.map((g) => g.id), ["a", "b", "c"]);
 });

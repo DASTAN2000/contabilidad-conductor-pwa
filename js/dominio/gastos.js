@@ -182,3 +182,14 @@ export function advertenciaDeFondo(fondo) {
   if (fondo >= 0) return null;
   return `El fondo del carro quedó en ${formatoCOP(fondo)}: gastaste más de lo que has apartado.`;
 }
+
+/**
+ * HU-07: gastos del más reciente al más antiguo, por fecha y, en la misma
+ * fecha, por el momento en que se registraron. No cambia la lista recibida.
+ * @param {Array<object>} gastos
+ */
+export function ordenarGastosRecientes(gastos) {
+  return [...gastos].sort(
+    (a, b) => b.fechaNegocio.localeCompare(a.fechaNegocio) || String(b.creadoEn ?? "").localeCompare(String(a.creadoEn ?? "")),
+  );
+}
