@@ -89,7 +89,7 @@ export function validarInicioTurno({ inicio, kmInicial, turnos }) {
   const kmFinalAnterior = kmInicialSugerido(anterior);
   if (kmFinalAnterior !== null && kmInicial < kmFinalAnterior) {
     advertencias.push(
-      `El km inicial es menor que el km final del turno anterior (${kmFinalAnterior}). Revisa que esté bien escrito.`,
+      `El km inicial es menor que el km final del turno anterior (${formatoKm(kmFinalAnterior)}). Revisa que esté bien escrito.`,
     );
   }
 
@@ -132,7 +132,7 @@ export function erroresDeTurno(turno) {
     if (!esEnteroEnRango(turno.kmFinal, 0, MAXIMO_KM)) {
       errores.push("El km final debe ser un número entero de 0 en adelante.");
     } else if (Number.isSafeInteger(turno.kmInicial) && turno.kmFinal < turno.kmInicial) {
-      errores.push(`El km final no puede ser menor que el km inicial (${turno.kmInicial}).`);
+      errores.push(`El km final no puede ser menor que el km inicial (${formatoKm(turno.kmInicial)}).`);
     }
   }
   return errores;

@@ -10,17 +10,9 @@ import { conectarCampoConMiles } from "./campo-con-miles.js";
 import { el } from "./dom.js";
 import { MEDIO_EN_FRASE, crearRegistroDeCarrera } from "./registro-carrera.js";
 import { obtenerRepositorio } from "./repositorio.js";
+import { frase, textoDeCantidad } from "./textos.js";
 
 const SEGUNDOS_CONFIRMACION = 6;
-
-/** Termina una frase con punto, sin duplicarlo después de "p. m.". */
-function frase(texto) {
-  return texto.endsWith(".") ? texto : `${texto}.`;
-}
-
-function textoDeCantidad(cantidad) {
-  return cantidad === 1 ? "1 carrera" : `${cantidad} carreras`;
-}
 
 export const pantallaInicio = {
   /** @param {{ senal: AbortSignal }} contexto */
@@ -30,7 +22,7 @@ export const pantallaInicio = {
     const confirmacion = el("p", { clase: "confirmacion", atributos: { role: "status", "aria-live": "polite" } });
     confirmacion.hidden = true;
     const saldos = el("section", { clase: "saldos", atributos: { "aria-labelledby": "titulo-saldos" } });
-    const seccion = el("section", { clase: "inicio" }, titulo, confirmacion, cuerpo, saldos);
+    const seccion = el("section", { clase: "pantalla inicio" }, titulo, confirmacion, cuerpo, saldos);
 
     let datos = null;
     let temporizador = null;

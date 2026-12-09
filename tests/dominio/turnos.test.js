@@ -132,3 +132,8 @@ test("interpretarKm acepta dígitos con punto de miles, incluido 0 (RNF-11)", ()
   assert.equal(interpretarKm("10.000.000").valido, false);
   assert.equal(formatoKm(45320), "45.320 km");
 });
+
+test("los mensajes muestran el km con punto de miles (RNF-06)", () => {
+  const turno = { estado: "cerrado", inicio: "2026-12-07T13:00:00.000Z", fin: "2026-12-07T23:00:00.000Z", kmInicial: 1000, kmFinal: 900 };
+  assert.deepEqual(erroresDeTurno(turno), ["El km final no puede ser menor que el km inicial (1.000 km)."]);
+});
