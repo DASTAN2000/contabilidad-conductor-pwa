@@ -1,8 +1,11 @@
 // Formularios que se abren dentro de una pantalla (registrar carrera, cerrar
-// turno, registrar gasto, corregir turno). Cada uno abre una entrada propia
-// en el historial: así "Atrás" cierra el formulario y deja al conductor en
-// la pantalla de origen, en vez de saltar a la pantalla anterior (hallazgo
-// de la prueba en Android). La URL no cambia.
+// turno, registrar gasto, corregir turno): el botón Atrás de Android los
+// cierra y deja al conductor en la pantalla de origen.
+//
+// En Chrome se usa CloseWatcher, la interfaz hecha para esto: no agrega
+// entradas al historial. Con history.pushState, Chrome en Android puede
+// saltar la entrada y Atrás no hacía nada (hallazgo de la prueba en Android).
+// Donde no hay CloseWatcher, se usa una entrada propia en el historial.
 
 const MARCA = "cuadreFormulario";
 
@@ -11,8 +14,32 @@ const MARCA = "cuadreFormulario";
  *   alVolver se llama cuando el conductor toca "Atrás" con el formulario abierto.
  */
 export function crearEntradaDeHistorial({ alVolver, senal }) {
-  let abierta = false;
+  return "CloseWatcher" in window ? conCloseWatcher({ alVolver, senal }) : conHistorial({ alVolver, senal });
+}
 
+function conCloseWatcher({ alVolver, senal }) {
+  let vigilante = null;
+  senal?.addEventListener("abort", () => vigilante?.destroy());
+  return {
+    /** Al abrir el formulario; si ya está abierto, no hace nada. */
+    abrir() {
+      if (vigilante) return;
+      vigilante = new CloseWatcher();
+      vigilante.addEventListener("close", () => {
+        vigilante = null;
+        alVolver();
+      });
+    },
+    /** Al cerrar el formulario con sus propios botones. */
+    cerrar() {
+      vigilante?.destroy();
+      vigilante = null;
+    },
+  };
+}
+
+function conHistorial({ alVolver, senal }) {
+  let abierta = false;
   window.addEventListener(
     "popstate",
     () => {
@@ -22,15 +49,12 @@ export function crearEntradaDeHistorial({ alVolver, senal }) {
     },
     { signal: senal },
   );
-
   return {
-    /** Agrega la entrada al abrir el formulario; si ya está, no hace nada. */
     abrir() {
       if (abierta) return;
       history.pushState({ [MARCA]: true }, "", location.href);
       abierta = true;
     },
-    /** Quita la entrada al cerrar el formulario con sus propios botones. */
     cerrar() {
       if (!abierta) return;
       abierta = false;

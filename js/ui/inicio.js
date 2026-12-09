@@ -6,6 +6,7 @@ import { PLATAFORMAS, saldoEstimado, textoDeSaldo, totalesDeCarreras } from "../
 import { formatoHora, horaLocal, instanteDesdeHoraReciente } from "../dominio/fechas.js";
 import { formatoCOP } from "../dominio/monto.js";
 import { avisoDeTurnoAbierto, formatoKm, interpretarKm, kmInicialSugerido, ultimoTurnoCerrado } from "../dominio/turnos.js";
+import { crearRecordatorioDeRespaldo } from "./aviso-respaldo.js";
 import { crearAvisoDeTurnoAbierto, solicitarCierre } from "./aviso-turno.js";
 import { conectarCampoConMiles } from "./campo-con-miles.js";
 import { el, reemplazar } from "./dom.js";
@@ -24,7 +25,8 @@ export const pantallaInicio = {
     const confirmacion = el("div", { clase: "confirmacion", atributos: { role: "status", "aria-live": "polite" } }, textoConfirmacion);
     confirmacion.hidden = true;
     const saldos = el("section", { clase: "saldos", atributos: { "aria-labelledby": "titulo-saldos" } });
-    const seccion = el("section", { clase: "pantalla inicio" }, titulo, confirmacion, cuerpo, saldos);
+    const recordatorio = el("div", { clase: "recordatorio" });
+    const seccion = el("section", { clase: "pantalla inicio" }, titulo, confirmacion, recordatorio, cuerpo, saldos);
 
     let datos = null;
     let temporizador = null;
@@ -113,6 +115,8 @@ export const pantallaInicio = {
     }
 
     function pintar() {
+      // HU-15, criterio 4: recordatorio de respaldo.
+      reemplazar(recordatorio, crearRecordatorioDeRespaldo(datos));
       pintarSaldos();
       if (datos.turnoAbierto) pintarTurnoAbierto();
       else pintarInicioDeTurno();

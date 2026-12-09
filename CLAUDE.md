@@ -15,12 +15,12 @@ La fuente de verdad de los requerimientos es `docs/`. Lee `docs/01-vision-y-alca
 - Arquitectura: `06-decisiones-de-arquitectura.md` (ADR-001 a ADR-006). Respétala; cambiarla exige un ADR nuevo.
 - Modelo de datos: `04-modelo-de-datos.md` (esquema IndexedDB versión 1). Se guardan hechos, no resultados.
 - Prueba de concepto (incremento 0) terminada: OBJ-01 cumplido. `poc/captura/` se conserva como referencia hasta la prueba de campo.
-- Incremento 1 (documento 03, sección 4) aprobado por Sergio el 2026-12-08. Ya están fusionados los PRs 0 a 4 (nombre, esqueleto, dominio y datos), A, B y C1. El resto va en estos PRs, reagrupados por Sergio:
+- Incremento 1 (documento 03, sección 4) aprobado por Sergio el 2026-12-08. Ya están fusionados los PRs 0 a 4 (nombre, esqueleto, dominio y datos), A, B, C1 y C2. El resto va en estos PRs, reagrupados por Sergio:
   - PR A: diseño base, iniciar turno y registrar carrera.
   - PR B: carreras del turno y cerrar turno.
   - PR C1: reglas nuevas tras la prueba en Android (RN-32, RN-33 y criterios nuevos de HU-01, HU-02 y HU-04).
   - PR C2: gastos, historial de turnos y hallazgos de la revisión del C1 (Deshacer restaura la selección, aviso de RN-32 junto al campo, Atrás vuelve a la pantalla de origen, etiqueta "Tiempo").
-  - PR D: respaldo y PWA.
+  - PR D: errores de la prueba del C2 (Atrás con CloseWatcher, abrir siempre en Inicio, corregir un turno sin cambios), respaldo y PWA.
   - La documentación final del incremento (README bilingüe y guía de la prueba de campo) va después de la prueba de campo.
 - Reglas de los PRs: uno a la vez, cada uno desde `main` actualizada, con las pruebas pasando y las decisiones para revisar en la descripción. El siguiente empieza solo cuando Sergio fusione el anterior. Las pantallas se diseñan con el plugin Frontend Design partiendo de la prueba de concepto. Los documentos 05, 07 y 08 van después.
 - **No escribas código fuera de ese plan** sin que Sergio lo apruebe explícitamente.

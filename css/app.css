@@ -171,6 +171,16 @@ input:focus-visible {
 
 .boton:disabled { opacity: 0.6; cursor: progress; }
 
+/* Enlaces y etiquetas que se ven como botones */
+a.boton,
+label.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+
 .boton-principal {
   border-color: var(--cuenta);
   background: var(--cuenta);
@@ -601,6 +611,63 @@ input:focus-visible {
 
 .fecha-y-hora-campos .campo-hora { min-width: 0; width: 100%; }
 
+/* --- Datos: respaldo y restauración (HU-15) --- */
+
+.recordatorio:empty { display: none; }
+.recordatorio { margin-bottom: var(--e3); }
+
+.datos-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+}
+
+.bloque-datos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.bloque-datos h2 { margin: 0; }
+
+.ultimo-respaldo {
+  margin: 0;
+  font-size: var(--t-base);
+  font-weight: 700;
+}
+
+/* El campo de archivo queda oculto a la vista pero sigue siendo enfocable;
+   su etiqueta hace de botón. */
+.campo-archivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.campo-archivo:focus-visible + label {
+  outline: 3px solid var(--cuenta);
+  outline-offset: 2px;
+}
+
+.confirmar-restaurar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  padding: var(--e3);
+  border: 2px solid var(--deuda);
+  border-radius: var(--radio-campo);
+  background: var(--deuda-fondo);
+}
+
+.confirmar-restaurar p { margin: 0; }
+.confirmar-restaurar-titulo { font-weight: 700; }
+
+.boton-peligro-lleno {
+  border-color: var(--deuda);
+  background: var(--deuda);
+  color: var(--cuenta-texto);
+}
+
 /* --- Registro de carrera --- */
 
 /* Modo registro: solo el formulario, arriba, para que quede completo encima
@@ -669,6 +736,24 @@ body.registrando .contenido { padding-top: var(--e2); }
   gap: var(--e2);
   margin-top: var(--e1);
 }
+
+/* Aviso de versión nueva (HU-17): encima de la navegación */
+.version-nueva {
+  position: sticky;
+  bottom: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--e2) var(--e3);
+  border-top: 1px solid var(--filete);
+  background: var(--exito-fondo);
+  font-weight: 600;
+}
+.version-nueva p { flex: 1; margin: 0; }
+body.registrando .version-nueva { display: none; }
 
 /* --- Navegación inferior --- */
 

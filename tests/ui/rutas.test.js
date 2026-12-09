@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RUTAS, resolverRuta } from "../../js/ui/rutas.js";
+import { RUTAS, debeEmpezarEnInicio, resolverRuta } from "../../js/ui/rutas.js";
 
 test("las rutas tienen id y hash únicos", () => {
   assert.equal(new Set(RUTAS.map((r) => r.id)).size, RUTAS.length);
@@ -27,4 +27,14 @@ test("resolverRuta devuelve null para rutas desconocidas", () => {
   for (const hash of ["#/no-existe", "#turno", "#/TURNO", "#/turno/123"]) {
     assert.equal(resolverRuta(hash), null, `hash ${JSON.stringify(hash)}`);
   }
+});
+
+test("debeEmpezarEnInicio: abrir de nuevo empieza en Inicio; recargar respeta la ruta", () => {
+  assert.equal(debeEmpezarEnInicio("#/datos", "navigate"), true);
+  assert.equal(debeEmpezarEnInicio("#/no-existe", "navigate"), true);
+  assert.equal(debeEmpezarEnInicio("#/datos", undefined), true);
+  assert.equal(debeEmpezarEnInicio("", "navigate"), false);
+  assert.equal(debeEmpezarEnInicio("#/", "navigate"), false);
+  assert.equal(debeEmpezarEnInicio("#/datos", "reload"), false);
+  assert.equal(debeEmpezarEnInicio("#/turnos", "back_forward"), false);
 });
