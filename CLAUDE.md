@@ -59,6 +59,7 @@ La fuente de verdad de los requerimientos es `docs/`. Lee `docs/01-vision-y-alca
 - Moneda: pesos colombianos (COP), sin decimales, separador de miles con punto.
 - Commits con Conventional Commits en español (ej. `docs: agrega reglas de negocio`, `feat: registro de carreras`).
 - Trabajo en ramas y pull requests; no hacer commits directos a `main`.
+- Todo PR que cambie archivos servidos por la app (html, css, js, íconos o manifiesto) sube VERSION en sw.js.
 - Los documentos en `docs/` se numeran (`01-`, `02-`…) y llevan tabla de versión, historial y sección de aprobación.
 - Referencias solo reales y verificables.
 
