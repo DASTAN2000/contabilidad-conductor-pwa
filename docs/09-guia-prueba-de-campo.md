@@ -29,8 +29,8 @@ OBJ-05 (dejar el cuaderno) no se evalúa: exige 4 semanas de uso, y en esta prue
 
 ## 2. Fechas
 
-- **Inicio:** domingo 13 o lunes 14 de diciembre de 2026. Se recomienda el lunes 14, porque así la primera semana de Cuadre coincide con la semana de la plataforma (lunes a domingo, S-06).
-- **Fin del uso:** 2 semanas después, el sábado 26 o el domingo 27 de diciembre.
+- **Inicio:** lunes 14 de diciembre de 2026. Así la primera semana de Cuadre coincide con la semana de la plataforma, de lunes a domingo (S-06). El domingo 13 el conductor sigue solo con el cuaderno.
+- **Fin del uso:** domingo 27 de diciembre.
 - **Revisiones:** los martes 22 y 29 de diciembre, después del corte. El martes 29 queda fuera de las 2 semanas, pero es el día en que la plataforma liquida la segunda semana.
 - **Diciembre puede ser un mes atípico:** hay festivos, Navidad y más demanda. La cantidad de carreras, los horarios y los gastos pueden no parecerse a los de un mes normal. Los resultados se leen con eso en cuenta.
 
@@ -38,14 +38,32 @@ OBJ-05 (dejar el cuaderno) no se evalúa: exige 4 semanas de uso, y en esta prue
 
 El conductor instala Cuadre solo, con instrucciones que Sergio le envía por mensaje. Si se enreda, llama a Sergio.
 
-Texto para enviarle:
+Texto para enviarle el domingo 13:
 
-> 1. Abre este enlace en Chrome, con internet: https://dastan2000.github.io/contabilidad-conductor-pwa/
-> 2. Toca los tres puntos de Chrome y elige "Instalar app" o "Agregar a la pantalla principal".
-> 3. Abre Cuadre desde el ícono verde. Desde ahí funciona sin internet.
-> 4. Sigue anotando en el cuaderno como siempre. Cuadre se usa al mismo tiempo.
-> 5. Si sale "Hay una versión nueva de Cuadre", toca "Cargar". Tus datos no cambian.
-> 6. Si algo falla, mándame por WhatsApp una captura de pantalla normal (no la captura larga) y cuéntame qué hiciste.
+> Hola, tío. Ya terminé el programa para llevar las cuentas de Uber y Didi. Se llama Cuadre.
+>
+> Para instalarlo:
+> 1. Actualice Chrome desde la Play Store.
+> 2. Abra este enlace en Chrome: https://dastan2000.github.io/contabilidad-conductor-pwa/
+> 3. Toque los tres puntos de arriba a la derecha, luego "Instalar y crear acceso directo" y luego "Instalar". Le queda el ícono en la pantalla y funciona sin internet.
+>
+> Empiece a usarlo mañana lunes 14. Hoy siga solo con el cuaderno.
+>
+> Cómo se usa:
+> - Al salir a trabajar: "Iniciar turno" con el kilometraje.
+> - Por cada carrera: "Registrar carrera", escriba el monto y elija Uber o Didi y tarjeta, efectivo o Nequi. Si se equivoca, toque "Deshacer".
+> - Al terminar: "Cerrar turno" con el km final, la gasolina y lo que aparta para mantenimiento y parqueadero.
+> - Cuando pague parqueadero, lavado o mantenimiento: regístrelo en "Gastos".
+> - Si sale "Hay una versión nueva de Cuadre", toque el botón para cargarla. Sus datos no cambian.
+>
+> Importante: los saldos de Uber y Didi empiezan en cero, así que solo cuentan lo que registre desde el lunes.
+>
+> Le pido esto durante las dos semanas:
+> 1. Siga anotando en el cuaderno como siempre, para comparar.
+> 2. Cada domingo, después de cerrar el último turno: anote en el cuaderno el saldo de Uber y el de Didi que muestra Cuadre en Inicio. Luego, en "Datos", toque "Respaldar" y guarde el archivo en su Drive. Esos datos son solo suyos.
+> 3. Cada martes, después del corte: reste el saldo de ese domingo menos el del domingo anterior (la primera semana es el mismo número) y compárelo con lo que le liquidó cada plataforma. Dígame si cuadró o no y por cuánto se diferenció, con Uber, con Didi y con la utilidad del cuaderno.
+>
+> Si algo no funciona, mándeme una captura de pantalla normal por WhatsApp. Y si se enreda instalándolo, me llama y lo hacemos en un momento.
 
 ## 4. Qué se mide
 
@@ -79,12 +97,14 @@ En la primera revisión se le pregunta una vez:
 
 - si Uber y Didi le muestran el saldo acumulado en cualquier momento (S-03);
 - si en un viaje en efectivo el valor principal de la lista es su ganancia neta (S-04);
-- si Didi muestra lo mismo que Uber (S-05).
+- si Didi muestra lo mismo que Uber (S-05);
+- "¿A qué hora cierra la semana Uber y a qué hora Didi?" (sección 5).
 
 ## 5. Limitaciones conocidas
 
 - Los saldos de Uber y Didi y el fondo del carro empiezan en $ 0, porque la conciliación llega en el incremento 2. Lo que la plataforma ya le debía o lo que el conductor ya tenía apartado antes de la prueba no aparece en Cuadre.
 - El saldo estimado no vuelve a cero en el corte (sección 4.1).
+- Las carreras después de la medianoche del domingo probablemente la plataforma las cuenta en la semana siguiente, mientras Cuadre las deja en el turno del domingo. Además, no está confirmada la hora en que cada plataforma cierra la semana. Eso puede explicar un "no cuadró" (sección 4.3).
 - La vibración al guardar una carrera no se pudo verificar en el celular de prueba. Si no vibra, no es un error que se deba reportar.
 
 ## 6. Errores
