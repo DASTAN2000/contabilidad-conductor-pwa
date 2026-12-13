@@ -17,7 +17,8 @@ La fuente de verdad de los requerimientos es `docs/`. Lee `docs/01-vision-y-alca
 - Prueba de concepto (incremento 0) terminada: OBJ-01 cumplido. `poc/captura/` se conserva como referencia hasta la prueba de campo.
 - Incremento 1 (documento 03, sección 4) aprobado por Sergio el 2026-12-08 y **terminado**: fusionados los PRs 0 a 4 (nombre, esqueleto, dominio y datos), A, B, C1, C2 y D. El PR D (errores de la prueba del C2, respaldo y PWA) se probó en Android: Atrás, respaldar, restaurar, instalar y modo avión funcionan.
 - Sigue la **prueba de campo**: 2 semanas con el conductor usando Cuadre en su trabajo real.
-- Después de la prueba de campo va la documentación final: README bilingüe, guía de la prueba de campo y documentos 05, 07 y 08.
+- Guía de la prueba de campo: `docs/09-guia-prueba-de-campo.md`; se completa con los resultados al terminar.
+- Después de la prueba de campo va la documentación final: README bilingüe y documentos 05, 07 y 08.
 - Reglas de los PRs: uno a la vez, cada uno desde `main` actualizada, con las pruebas pasando y las decisiones para revisar en la descripción. El siguiente empieza solo cuando Sergio fusione el anterior. Las pantallas se diseñan con el plugin Frontend Design.
 - **Mientras dure la prueba de campo no escribas código**, salvo para corregir errores que Sergio reporte. Cualquier otro cambio de código necesita su aprobación explícita.
 
